@@ -227,7 +227,6 @@ mod tests {
     fn a_device_plugin_declares_its_layouts_and_needs_no_actions() {
         use knobdeck_protocol::device::{LayoutDecl, Region, RegionKind};
         let layout = LayoutDecl {
-            canvas: None,
             id: "keys4x2-dials4".into(),
             label: "4 x 2 keys, 4 dials".into(),
             regions: vec![

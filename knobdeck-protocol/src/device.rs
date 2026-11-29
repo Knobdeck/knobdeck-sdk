@@ -140,19 +140,4 @@ pub struct LayoutDecl {
     /// Shown in the editor and Devices.
     pub label: String,
     pub regions: Vec<Region>,
-    /// How the editor draws this layout: a static HTML fragment (no scripts) the plugin owns, so a
-    /// hardware deck can look like the device. The host mounts it in place of its own 8x8 grid and
-    /// puts the tiles in it:
-    /// - the root element carries `data-w` / `data-h`, the design size in units; the host sets the
-    ///   CSS variable `--u` (px per unit) to fit the available space, so sizes are `calc(var(--u) * N)`;
-    /// - `data-region="<region id>" data-index="<n>"` marks where cell `n` of a region goes (keys
-    ///   row-major, dials left to right); the host draws that cell's tile there, takes its size and
-    ///   corner radius from the element, and handles select, drop and drag;
-    /// - `data-readout="<n>"` marks text the host fills with dial `n`'s title (a strip section).
-    /// Everything else (background, body, decorations) is the plugin's CSS/SVG. At most 128 KB.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub canvas: Option<String>,
 }
-
-/// The largest canvas fragment the host takes.
-pub const MAX_CANVAS_BYTES: usize = 128 * 1024;

@@ -663,7 +663,6 @@ A profile layout a device plugin declares (manifest `device.profile_types[]`).
 | `id` | `string` | yes | The layout's own id, naming what the device has (`keys4x2-dials4`); the host's type id is `<plugin id>:<id>`, so two plugins can offer the same layout and stay apart. |
 | `label` | `string` | yes | Shown in the editor and Devices. |
 | `regions` | `Region[]` | yes |  |
-| `canvas` | `string` | no | How the editor draws this layout: a static HTML fragment (no scripts) the plugin owns, so a hardware deck can look like the device. The host mounts it in place of its own 8x8 grid and puts the tiles in it: - the root element carries `data-w` / `data-h`, the design size in units; the host sets the   CSS variable `--u` (px per unit) to fit the available space, so sizes are `calc(var(--u) * N)`; - `data-region="<region id>" data-index="<n>"` marks where cell `n` of a region goes (keys   row-major, dials left to right); the host draws that cell's tile there, takes its size and   corner radius from the element, and handles select, drop and drag; - `data-readout="<n>"` marks text the host fills with dial `n`'s title (a strip section). Everything else (background, body, decorations) is the plugin's CSS/SVG. At most 128 KB. |
 
 ### `Link`
 

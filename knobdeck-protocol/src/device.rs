@@ -145,10 +145,12 @@ pub struct LayoutDecl {
     /// puts the tiles in it:
     /// - the root element carries `data-w` / `data-h`, the design size in units; the host sets the
     ///   CSS variable `--u` (px per unit) to fit the available space, so sizes are `calc(var(--u) * N)`;
-    /// - `data-region="<region id>" data-index="<n>"` marks where cell `n` of a region goes (keys
-    ///   row-major, dials left to right); the host draws that cell's tile there, takes its size and
-    ///   corner radius from the element, and handles select, drop and drag;
-    /// - `data-readout="<n>"` marks text the host fills with dial `n`'s title (a strip section).
+    /// - `data-region="<region id>" data-index="<n>"` marks cell `n` of a region (keys row-major,
+    ///   dials left to right): where it is dropped on, selected and dragged from. The host draws the
+    ///   cell's tile there, taking its size and corner radius from the element, unless the cell has
+    ///   a separate display:
+    /// - `data-show-region` / `data-show-index` mark that display (a dial is dropped on its knob and
+    ///   shown in its strip section). The host draws the tile there, read-only.
     /// Everything else (background, body, decorations) is the plugin's CSS/SVG. At most 128 KB.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub canvas: Option<String>,

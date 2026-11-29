@@ -262,6 +262,16 @@ export interface LayoutDecl {
   /** Shown in the editor and Devices. */
   label: string;
   regions: Region[];
+  /**
+   * The device's whole display in px, when its keys and strip are one screen. A background for
+   * the device is cut down to this size.
+   */
+  screen?: Size | ;
+  /**
+   * The display strip alone in px (the area under the dials' display, not under the keys): the
+   * size of a background made for the strip only.
+   */
+  strip?: Size | ;
 }
 
 /** One connected companion, as the plugin sees it (`companion_connected`, `companion_links`). */
@@ -412,6 +422,12 @@ export interface SignalOption {
   value: string;
   /** Shown in the rule editor; defaults to `value`. */
   label?: string;
+}
+
+/** A size in px. */
+export interface Size {
+  w: number;
+  h: number;
 }
 
 /** The body of a `state` frame: a new state and/or a temporary label or icon, and who gets it. */

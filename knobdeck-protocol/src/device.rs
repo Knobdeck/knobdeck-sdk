@@ -140,4 +140,20 @@ pub struct LayoutDecl {
     /// Shown in the editor and Devices.
     pub label: String,
     pub regions: Vec<Region>,
+    /// The device's whole display in px, when its keys and strip are one screen. A background for
+    /// the device is cut down to this size.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screen: Option<Size>,
+    /// The display strip alone in px (the area under the dials' display, not under the keys): the
+    /// size of a background made for the strip only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strip: Option<Size>,
+}
+
+/// A size in px.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(JsonSchema))]
+pub struct Size {
+    pub w: u32,
+    pub h: u32,
 }

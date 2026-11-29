@@ -663,6 +663,8 @@ A profile layout a device plugin declares (manifest `device.profile_types[]`).
 | `id` | `string` | yes | The layout's own id, naming what the device has (`keys4x2-dials4`); the host's type id is `<plugin id>:<id>`, so two plugins can offer the same layout and stay apart. |
 | `label` | `string` | yes | Shown in the editor and Devices. |
 | `regions` | `Region[]` | yes |  |
+| `screen` | `Size \| ` | no | The device's whole display in px, when its keys and strip are one screen. A background for the device is cut down to this size. |
+| `strip` | `Size \| ` | no | The display strip alone in px (the area under the dials' display, not under the keys): the size of a background made for the strip only. |
 
 ### `Link`
 
@@ -822,6 +824,15 @@ One allowed value of an `enum` signal.
 |---|---|---|---|
 | `value` | `string` | yes |  |
 | `label` | `string` | no | Shown in the rule editor; defaults to `value`. |
+
+### `Size`
+
+A size in px.
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `w` | `number` | yes |  |
+| `h` | `number` | yes |  |
 
 ### `Subscribe`
 

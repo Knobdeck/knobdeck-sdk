@@ -216,6 +216,28 @@
           "items": {
             "$ref": "#/$defs/Region"
           }
+        },
+        "screen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Size"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The device's whole display in px, when its keys and strip are one screen. A background for\nthe device is cut down to this size."
+        },
+        "strip": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Size"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The display strip alone in px (the area under the dials' display, not under the keys): the\nsize of a background made for the strip only."
         }
       },
       "required": [
@@ -627,6 +649,26 @@
         "value"
       ],
       "description": "One allowed value of an `enum` signal."
+    },
+    "Size": {
+      "type": "object",
+      "properties": {
+        "w": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "h": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "w",
+        "h"
+      ],
+      "description": "A size in px."
     },
     "Subscribe": {
       "type": "object",

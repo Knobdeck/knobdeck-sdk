@@ -10,11 +10,11 @@ Machine-readable forms: `schema/*.json` (JSON Schema for each direction of both 
 
 ## Names
 
-- **Features (`hello.features`):** `state_match`, `events`, `notify`, `app_state`, `open_overlay`, `companion_hub`, `state_value`, `signals`
+- **Features (`hello.features`):** `state_match`, `events`, `notify`, `app_state`, `open_overlay`, `companion_hub`, `state_value`, `signals`, `device`
 - **Events (`ready.subscribe`, `subscribe`, `event.event`):** `focus_changed`, `overlay_opened`, `overlay_closed`, `profiles_changed`, `companion_connected`, `companion_disconnected`, `companion_event`
 - **Triggers (`invoke.trigger`):** `press`, `hold_start`, `hold_end`, `adjust`, `left`, `right`
 - **Request methods (`request.method`):** `query`, `wheel`
-- **Host calls (`host_call.method`):** `send_keys`, `notify`, `app_state`, `open_overlay`, `companion_request`, `companion_links`
+- **Host calls (`host_call.method`):** `send_keys`, `notify`, `app_state`, `open_overlay`, `companion_request`, `companion_links`, `device_attach`, `device_detach`, `device_command`
 
 ## Host → plugin
 
@@ -134,6 +134,24 @@ starts watching. Needs `signals`.
 
 ```json
 {"type":"signal_demand","signals":["files.extension"]}
+```
+
+### `device_event`
+
+Something for one of the plugin's devices: its deck view or the tiles that changed, with
+the images they name. Needs `device`.
+
+The body of the `device_event` frame.
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `device_id` | `string` | yes |  |
+| `event` | `string` | yes | `deck-view`, `deck-tiles` or `theme`: the events a phone gets. |
+| `payload` | `unknown` | no | The event's payload, as a phone gets it. |
+| `assets` | `DeviceAsset[]` | no | The images the payload names that this device does not have yet. |
+
+```json
+{"type":"device_event","device_id":"AB12CD34","event":"deck-tiles","payload":{"rev":2,"base":1,"tiles":[]},"assets":[{"id":"i1","mime":"image/png","data":"iVBORw0KGgo="}]}
 ```
 
 ### `shutdown`
@@ -266,6 +284,9 @@ Ask the host to do something; answered by a `result` with the same `id`.
 {"type":"host_call","id":"c4","method":"open_overlay","params":{"profile_id":"streaming"}}
 {"type":"host_call","id":"c5","method":"companion_request","params":{"link":"photoshop-1","action":"set-tool","params":{"tool":"brush"},"timeout_ms":5000}}
 {"type":"host_call","id":"c6","method":"companion_links","params":{}}
+{"type":"host_call","id":"d1","method":"device_attach","params":{"device_id":"AB12CD34","layout":"keys4x2-dials4","label":"Deck","model":"Example 8-key deck"}}
+{"type":"host_call","id":"d2","method":"device_command","params":{"device_id":"AB12CD34","cmd":"deck_view_open","params":{"cols":4,"rows":3}}}
+{"type":"host_call","id":"d3","method":"device_detach","params":{"device_id":"AB12CD34"}}
 ```
 
 ### `subscribe`
@@ -585,6 +606,27 @@ The answer to the `app_state` host call.
 | `os` | `string` | yes | `windows`, `macos` or `linux`. |
 | `host_version` | `string` | yes |  |
 | `overlay_open` | `boolean` | yes | Whether the overlay is on screen. |
+
+### `DeviceAttach`
+
+`params` of the `device_attach` host call.
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `device_id` | `string` | yes | Stable for one physical device across plugging and restarts (its serial number, normally): the host keeps the device's profile settings under it. |
+| `layout` | `string` | yes | The `id` of one of the manifest's `device.profile_types` layouts; the host's profile type is `<plugin id>:<layout>`. |
+| `label` | `string` | no | What the user sees in Devices: the model's name, e.g. what the plugin calls the device. |
+| `model` | `string` | no | The device model, for logs and the Devices card. |
+
+### `DeviceCommand`
+
+`params` of the `device_command` host call.
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `device_id` | `string` | yes | A device attached before. |
+| `cmd` | `string` | yes | `deck_view_open` (the device wants its deck: it then gets `deck-view` / `deck-tiles` events) or `deck_view_intent`. Others are refused. |
+| `params` | `unknown` | no | The command's params, as a phone sends them (`{intent: "press", tile}`, ...). |
 
 ### `Discovery`
 

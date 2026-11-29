@@ -56,6 +56,60 @@
       ],
       "description": "The answer to the `app_state` host call."
     },
+    "DeviceAttach": {
+      "type": "object",
+      "properties": {
+        "device_id": {
+          "type": "string",
+          "description": "Stable for one physical device across plugging and restarts (its serial number, normally):\nthe host keeps the device's profile settings under it."
+        },
+        "layout": {
+          "type": "string",
+          "description": "The `id` of one of the manifest's `device.profile_types` layouts; the host's profile type is\n`<plugin id>:<layout>`."
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What the user sees in Devices: the model's name, e.g. what the plugin calls the device."
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The device model, for logs and the Devices card."
+        }
+      },
+      "required": [
+        "device_id",
+        "layout"
+      ],
+      "description": "`params` of the `device_attach` host call."
+    },
+    "DeviceCommand": {
+      "type": "object",
+      "properties": {
+        "device_id": {
+          "type": "string",
+          "description": "A device attached before."
+        },
+        "cmd": {
+          "type": "string",
+          "description": "`deck_view_open` (the device wants its deck: it then gets `deck-view` / `deck-tiles` events)\nor `deck_view_intent`. Others are refused."
+        },
+        "params": {
+          "description": "The command's params, as a phone sends them (`{intent: \"press\", tile}`, ...).",
+          "default": null
+        }
+      },
+      "required": [
+        "device_id",
+        "cmd"
+      ],
+      "description": "`params` of the `device_command` host call."
+    },
     "Discovery": {
       "type": "object",
       "properties": {

@@ -29,7 +29,7 @@ export const CONTROL_COMMANDS = ["open_overlay", "close_overlay", "run_item", "l
 export type ControlCommand = (typeof CONTROL_COMMANDS)[number];
 
 /** Optional host behaviour, listed in `hello.features`. */
-export const FEATURES = ["state_match", "events", "notify", "app_state", "open_overlay", "companion_hub", "state_value", "signals"] as const;
+export const FEATURES = ["state_match", "events", "notify", "app_state", "open_overlay", "companion_hub", "state_value", "signals", "device"] as const;
 export type Feature = (typeof FEATURES)[number];
 
 /** Host events a plugin can subscribe to. */
@@ -45,7 +45,7 @@ export const REQUESTS = ["query", "wheel"] as const;
 export type RequestMethod = (typeof REQUESTS)[number];
 
 /** Values of `host_call.method`. */
-export const HOST_CALLS = ["send_keys", "notify", "app_state", "open_overlay", "companion_request", "companion_links"] as const;
+export const HOST_CALLS = ["send_keys", "notify", "app_state", "open_overlay", "companion_request", "companion_links", "device_attach", "device_detach", "device_command"] as const;
 export type HostCallMethod = (typeof HOST_CALLS)[number];
 
 /** The body of a companion's `response`: how an action went. */
@@ -101,6 +101,58 @@ export interface CompanionInfo {
   features?: string[];
   /** `Discovery::token`, when the companion could read the discovery file. */
   token?: string;
+}
+
+/** An image a device event names, once per image the device does not have yet. */
+export interface DeviceAsset {
+  /** What the event's tiles call it. */
+  id: string;
+  /** `image/png` (an icon, or a frames atlas). */
+  mime: string;
+  /** The image file's bytes, base64. */
+  data: string;
+}
+
+/** `params` of the `device_attach` host call. */
+export interface DeviceAttach {
+  /**
+   * Stable for one physical device across plugging and restarts (its serial number, normally):
+   * the host keeps the device's profile settings under it.
+   */
+  device_id: string;
+  /**
+   * The `id` of one of the manifest's `device.profile_types` layouts; the host's profile type is
+   * `<plugin id>:<layout>`.
+   */
+  layout: string;
+  /** What the user sees in Devices: the model's name, e.g. what the plugin calls the device. */
+  label?: string;
+  /** The device model, for logs and the Devices card. */
+  model?: string;
+}
+
+/** `params` of the `device_command` host call. */
+export interface DeviceCommand {
+  /** A device attached before. */
+  device_id: string;
+  /**
+   * `deck_view_open` (the device wants its deck: it then gets `deck-view` / `deck-tiles` events)
+   * or `deck_view_intent`. Others are refused.
+   */
+  cmd: string;
+  /** The command's params, as a phone sends them (`{intent: "press", tile}`, ...). */
+  params?: unknown;
+}
+
+/** The body of the `device_event` frame. */
+export interface DeviceEvent {
+  device_id: string;
+  /** `deck-view`, `deck-tiles` or `theme`: the events a phone gets. */
+  event: string;
+  /** The event's payload, as a phone gets it. */
+  payload?: unknown;
+  /** The images the payload names that this device does not have yet. */
+  assets?: DeviceAsset[];
 }
 
 /** What the hub writes to `DISCOVERY_FILE`. */
@@ -411,6 +463,14 @@ export interface HostSignalDemand {
   signals: string[];
 }
 
+/**
+ * Something for one of the plugin's devices: its deck view or the tiles that changed, with
+ * the images they name. Needs `device`.
+ */
+export interface HostDeviceEvent extends DeviceEvent {
+  type: "device_event";
+}
+
 /** Stop now. The host kills the process if it is still alive two seconds later. */
 export interface HostShutdown {
   type: "shutdown";
@@ -425,6 +485,7 @@ export type HostMsg =
   | HostEvent
   | HostResult
   | HostSignalDemand
+  | HostDeviceEvent
   | HostShutdown;
 
 /** The first line, after `hello`. */

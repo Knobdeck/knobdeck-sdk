@@ -22,6 +22,7 @@ export const toPlugin: HostMsg[] = [
   {"type":"event","event":"companion_disconnected","payload":{"link":"photoshop-1"}},
   {"type":"result","id":"c5","ok":true,"value":{"id":"7","ok":true,"result":{"tool":"brush"}}},
   {"type":"signal_demand","signals":["files.extension"]},
+  {"type":"device_event","device_id":"AB12CD34","event":"deck-tiles","payload":{"rev":2,"base":1,"tiles":[]},"assets":[{"id":"i1","mime":"image/png","data":"iVBORw0KGgo="}]},
 ];
 
 export const toHost: PluginMsg[] = [
@@ -51,6 +52,9 @@ export const toHost: PluginMsg[] = [
   {"type":"result","id":"s1","ok":true,"value":["pdf","png"]},
   {"type":"signal","signal":"files.extension","value":["pdf","png"]},
   {"type":"signal_clear","signal":"files.extension"},
+  {"type":"host_call","id":"d1","method":"device_attach","params":{"device_id":"AB12CD34","layout":"keys4x2-dials4","label":"Deck","model":"Example 8-key deck"}},
+  {"type":"host_call","id":"d2","method":"device_command","params":{"device_id":"AB12CD34","cmd":"deck_view_open","params":{"cols":4,"rows":3}}},
+  {"type":"host_call","id":"d3","method":"device_detach","params":{"device_id":"AB12CD34"}},
 ];
 
 export const toHub: CompanionMsg[] = [

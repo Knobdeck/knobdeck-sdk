@@ -134,10 +134,10 @@ impl Session {
                             self.unknown_calls.push(method.clone());
                         }
                         let reply = match method.as_str() {
-                            host_calls::APP_STATE => CallResult::ok(id, json!({"os": std::env::consts::OS, "host_version": "conform", "dial_open": false})),
+                            host_calls::APP_STATE => CallResult::ok(id, json!({"os": std::env::consts::OS, "host_version": "conform", "overlay_open": false})),
                             host_calls::COMPANION_LINKS => CallResult::ok(id, json!([])),
                             host_calls::COMPANION_REQUEST => CallResult::err(id, "no companion is connected"),
-                            host_calls::OPEN_DIAL => CallResult::ok(id, Value::Bool(true)),
+                            host_calls::OPEN_OVERLAY => CallResult::ok(id, Value::Bool(true)),
                             m if host_calls::ALL.contains(&m) => CallResult::ok(id, Value::Null),
                             m => CallResult::err(id, format!("unknown host call method \"{m}\"")),
                         };

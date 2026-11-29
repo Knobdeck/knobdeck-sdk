@@ -261,9 +261,9 @@ export class Runtime {
     if (!this.hasFeature("app_state")) throw new Error("this KnobDeck is too old for app_state; update KnobDeck");
     return (await this.hostCall("app_state", {})) as AppState;
   }
-  async openDial(profileId?: string): Promise<boolean> {
-    if (!this.hasFeature("open_dial")) throw new Error("this KnobDeck is too old to open the dial for a plugin; update KnobDeck");
-    return Boolean(await this.hostCall("open_dial", profileId ? { profile_id: profileId } : {}));
+  async openOverlay(profileId?: string): Promise<boolean> {
+    if (!this.hasFeature("open_overlay")) throw new Error("this KnobDeck is too old to open the overlay for a plugin; update KnobDeck");
+    return Boolean(await this.hostCall("open_overlay", profileId ? { profile_id: profileId } : {}));
   }
   /** Last resort: see the keystroke rule in the docs. */
   async sendKeys(keys: string): Promise<void> {
@@ -314,7 +314,7 @@ export class Ctx {
   companionStatus(id: string, connected: boolean, detail?: string): void { this.rt.companionStatus(id, connected, detail); }
   toast(message: string): Promise<void> { return this.rt.toast(message); }
   appState(): Promise<AppState> { return this.rt.appState(); }
-  openDial(profileId?: string): Promise<boolean> { return this.rt.openDial(profileId); }
+  openOverlay(profileId?: string): Promise<boolean> { return this.rt.openOverlay(profileId); }
   sendKeys(keys: string): Promise<void> { return this.rt.sendKeys(keys); }
 }
 

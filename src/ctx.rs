@@ -253,13 +253,13 @@ impl Ctx {
     pub fn toast(&self, message: impl AsRef<str>) -> Result {
         crate::host::toast(message.as_ref())
     }
-    /// KnobDeck's OS, version and dial state (needs a KnobDeck with `app_state`).
+    /// KnobDeck's OS, version and overlay state (needs a KnobDeck with `app_state`).
     pub fn app_state(&self) -> Result<crate::protocol::AppState> {
         crate::host::app_state()
     }
-    /// Open the dial on `profile_id` (or the auto-open pick); see [`crate::open_dial`].
-    pub fn open_dial(&self, profile_id: Option<&str>) -> Result<bool> {
-        crate::host::open_dial(profile_id)
+    /// Open the overlay on `profile_id` (or the auto-open pick); see [`crate::open_overlay`].
+    pub fn open_overlay(&self, profile_id: Option<&str>) -> Result<bool> {
+        crate::host::open_overlay(profile_id)
     }
     /// The installed apps (scanned once per process; [`QueryCtx::installed_apps`] rescans).
     #[cfg(feature = "os-apps")]

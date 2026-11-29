@@ -121,8 +121,8 @@ impl Host {
                 println!("  ✉ toast: {}", msg["params"]["message"].as_str().unwrap_or(""));
                 CallResult::ok(id, Value::Null)
             }
-            host_calls::OPEN_DIAL => {
-                println!("  ◎ open_dial {}", msg["params"]);
+            host_calls::OPEN_OVERLAY => {
+                println!("  ◎ open_overlay {}", msg["params"]);
                 CallResult::ok(id, Value::Bool(true))
             }
             host_calls::COMPANION_LINKS => CallResult::ok(id, Value::Array(vec![])),
@@ -131,7 +131,7 @@ impl Host {
                 CallResult::err(id, "no companion is connected")
             }
             host_calls::APP_STATE => {
-                let st = AppState { os: std::env::consts::OS.into(), host_version: "knobdeck-plugin drive".into(), dial_open: false };
+                let st = AppState { os: std::env::consts::OS.into(), host_version: "knobdeck-plugin drive".into(), overlay_open: false };
                 CallResult::ok(id, serde_json::to_value(st).expect("serializes"))
             }
             _ => {

@@ -1,7 +1,7 @@
 //! Layer 2: an app-side companion (a Photoshop panel, a Blender add-on, a browser extension…) and
 //! KnobDeck's companion hub.
 //!
-//! The companion dials the hub over a WebSocket on loopback (the port is in the discovery file,
+//! The companion overlays the hub over a WebSocket on loopback (the port is in the discovery file,
 //! [`DISCOVERY_FILE`]) and sends JSON text frames. It names the plugin it belongs to in `hello`; the
 //! hub checks it, then relays: a plugin's `companion_request` host call becomes a [`HubMsg::Request`],
 //! the companion's [`CompanionMsg::Response`] answers it, and a [`CompanionMsg::Event`] reaches the

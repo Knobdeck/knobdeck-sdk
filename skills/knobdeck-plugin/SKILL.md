@@ -1,6 +1,6 @@
 ---
 name: knobdeck-plugin
-description: Build, test and package a KnobDeck plugin in Rust with knobdeck-sdk. Use when the user wants KnobDeck (the radial dial and button deck app) to control an app, device or web service, wants a new dial/deck action, or asks to create, extend, debug or package a KnobDeck plugin.
+description: Build, test and package a KnobDeck plugin in Rust with knobdeck-sdk. Use when the user wants KnobDeck (the radial overlay and button deck app) to control an app, device or web service, wants a new overlay/deck action, or asks to create, extend, debug or package a KnobDeck plugin.
 ---
 
 # Building a KnobDeck plugin
@@ -34,7 +34,7 @@ and write handlers. The `knobdeck-plugin` CLI builds, assembles, tests and packa
 ## Choosing the route (most important rule)
 
 Never implement an action as a keyboard shortcut when a stable route exists. The app in focus can
-swallow the chord, users remap shortcuts, keyboard layouts move keys, and the dial or deck can
+swallow the chord, users remap shortcuts, keyboard layouts move keys, and the overlay or deck can
 send the chord to the wrong window. Use, in this order:
 
 1. **An OS API.** Windows: Win32 / COM / WinRT (`windows` crate). macOS: public frameworks
@@ -110,7 +110,7 @@ ctx.mark_setup_required("Sign in again");           // host asks the user to run
 ctx.log("…");                                       // to the plugin's log.txt
 ```
 
-**Which instances get a state.** The same action can sit on the deck and the dial at once, so pick
+**Which instances get a state.** The same action can sit on the deck and the overlay at once, so pick
 by what the state belongs to: the whole app or account (Discord mute) → `fan_out` / `rt.notify`;
 one target picked in the inputs (a device, a user, a light) → `fan_out_by(&["device"], v)` /
 `rt.notify_matching`, naming only the inputs that pick the target (not a step size); only the

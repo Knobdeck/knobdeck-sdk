@@ -1,14 +1,14 @@
 //! Host calls: what only KnobDeck itself can do, asked for over the protocol (`host_call`).
 //!
 //! `send_keys`: keystrokes must come from the app (on Linux, from KnobDeck's uinput device).
-//! `toast`, `app_state` and `open_dial` need a host that lists the matching feature in `hello`; on an older one
+//! `toast`, `app_state` and `open_overlay` need a host that lists the matching feature in `hello`; on an older one
 //! `toast` writes to the plugin log and the others return an error. Focusing apps and listing
 //! installed apps happen in the plugin's own process through [`crate::os`].
 
 use crate::error::{Error, Result};
 use crate::log::log;
 use crate::runtime::global;
-use knobdeck_protocol::{features, host_calls, AppState, Notify, OpenDial};
+use knobdeck_protocol::{features, host_calls, AppState, Notify, OpenOverlay};
 use serde_json::{json, Value};
 
 fn call(method: &str, params: Value) -> Result<Value> {
@@ -49,7 +49,7 @@ fn notify(message: &str, level: Option<&str>) -> Result {
     rt.host_call(host_calls::NOTIFY, serde_json::to_value(params).expect("serializes")).map(|_| ())
 }
 
-/// KnobDeck's OS, version and whether the dial is open. Errors on a host without `app_state`.
+/// KnobDeck's OS, version and whether the overlay is open. Errors on a host without `app_state`.
 pub fn app_state() -> Result<AppState> {
     let rt = global().ok_or_else(|| Error::msg("KnobDeck host bridge is not connected"))?;
     if !rt.has_feature(features::APP_STATE) {
@@ -59,15 +59,15 @@ pub fn app_state() -> Result<AppState> {
     serde_json::from_value(v).map_err(|e| Error::msg(format!("app_state: unexpected answer ({e})")))
 }
 
-/// Open the dial: on `profile_id`, or on the profile the user's auto-open rules pick when `None`.
+/// Open the overlay: on `profile_id`, or on the profile the user's auto-open rules pick when `None`.
 /// `Ok(true)` when it opened, `Ok(false)` when it was already open. KnobDeck refuses unknown
 /// profiles and calls closer than a few seconds apart; an older KnobDeck returns an error.
-pub fn open_dial(profile_id: Option<&str>) -> Result<bool> {
+pub fn open_overlay(profile_id: Option<&str>) -> Result<bool> {
     let rt = global().ok_or_else(|| Error::msg("KnobDeck host bridge is not connected"))?;
-    if !rt.has_feature(features::OPEN_DIAL) {
-        return Err(Error::msg("this KnobDeck is too old to open the dial for a plugin; update KnobDeck"));
+    if !rt.has_feature(features::OPEN_OVERLAY) {
+        return Err(Error::msg("this KnobDeck is too old to open the overlay for a plugin; update KnobDeck"));
     }
-    let params = OpenDial { profile_id: profile_id.map(str::to_string) };
-    let v = rt.host_call(host_calls::OPEN_DIAL, serde_json::to_value(params).expect("serializes"))?;
+    let params = OpenOverlay { profile_id: profile_id.map(str::to_string) };
+    let v = rt.host_call(host_calls::OPEN_OVERLAY, serde_json::to_value(params).expect("serializes"))?;
     Ok(v.as_bool().unwrap_or(false))
 }

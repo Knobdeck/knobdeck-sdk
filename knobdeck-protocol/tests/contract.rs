@@ -67,14 +67,14 @@ fn unknown_types_and_fields_are_ignored() {
 
 #[test]
 fn fixture_payloads_fit_their_types() {
-    use knobdeck_protocol::{events, host_calls, AppState, DialOpened, Notify, OpenDial};
+    use knobdeck_protocol::{events, host_calls, AppState, OverlayOpened, Notify, OpenOverlay};
     let mut seen = 0;
     for f in fixtures::frames(fixtures::V2, "to_plugin") {
-        if f["type"] == "event" && f["event"] == events::DIAL_OPENED {
-            serde_json::from_value::<DialOpened>(f["payload"].clone()).unwrap();
+        if f["type"] == "event" && f["event"] == events::OVERLAY_OPENED {
+            serde_json::from_value::<OverlayOpened>(f["payload"].clone()).unwrap();
             seen += 1;
         }
-        if f["type"] == "result" && f["value"].get("dial_open").is_some() {
+        if f["type"] == "result" && f["value"].get("overlay_open").is_some() {
             serde_json::from_value::<AppState>(f["value"].clone()).unwrap();
             seen += 1;
         }
@@ -84,8 +84,8 @@ fn fixture_payloads_fit_their_types() {
             serde_json::from_value::<Notify>(f["params"].clone()).unwrap();
             seen += 1;
         }
-        if f["type"] == "host_call" && f["method"] == host_calls::OPEN_DIAL {
-            serde_json::from_value::<OpenDial>(f["params"].clone()).unwrap();
+        if f["type"] == "host_call" && f["method"] == host_calls::OPEN_OVERLAY {
+            serde_json::from_value::<OpenOverlay>(f["params"].clone()).unwrap();
             seen += 1;
         }
     }
@@ -162,7 +162,7 @@ fn companion_payloads_in_the_plugin_fixtures_fit_their_types() {
 #[test]
 fn every_control_line_round_trips() {
     use knobdeck_protocol::control::{commands, ClientMsg, ItemSummary, ListItems, PluginSummary, ProfileSummary, RunItem, ServerMsg, Subscribe, FIXTURES_V1};
-    use knobdeck_protocol::OpenDial;
+    use knobdeck_protocol::OpenOverlay;
     let raw = |dir: &str| -> Vec<String> {
         FIXTURES_V1
             .lines()
@@ -180,7 +180,7 @@ fn every_control_line_round_trips() {
         assert_eq!(serde_json::to_string(&m).unwrap(), f);
         if let ClientMsg::Request { cmd, params, .. } = m {
             match cmd.as_str() {
-                commands::OPEN_DIAL => drop(serde_json::from_value::<OpenDial>(params).unwrap()),
+                commands::OPEN_OVERLAY => drop(serde_json::from_value::<OpenOverlay>(params).unwrap()),
                 commands::RUN_ITEM => drop(serde_json::from_value::<RunItem>(params).unwrap()),
                 commands::SUBSCRIBE => drop(serde_json::from_value::<Subscribe>(params).unwrap()),
                 commands::LIST_ITEMS => drop(serde_json::from_value::<ListItems>(params).unwrap()),

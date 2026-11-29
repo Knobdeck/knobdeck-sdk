@@ -276,7 +276,7 @@ fn app_state_reads_the_host_answer_and_fails_clearly_on_an_old_host() {
     h.send(press.clone());
     let call = h.expect("host_call");
     assert_eq!(call["method"], "app_state");
-    h.send(json!({"type": "result", "id": call["id"], "ok": true, "value": {"os": "linux", "host_version": "9.9", "dial_open": false}}));
+    h.send(json!({"type": "result", "id": call["id"], "ok": true, "value": {"os": "linux", "host_version": "9.9", "overlay_open": false}}));
     let st = h.expect_where("state", |m| m["instance_id"] == "w1" && m.get("label").is_some());
     assert_eq!(st["label"], "linux 9.9");
     drop(h.stdin);
@@ -295,23 +295,23 @@ fn app_state_reads_the_host_answer_and_fails_clearly_on_an_old_host() {
 }
 
 #[test]
-fn open_dial_is_a_host_call_on_a_new_host_and_an_error_on_an_old_one() {
-    let open = knobdeck_sdk::make_full_id("example-rust", "open-dial");
+fn open_overlay_is_a_host_call_on_a_new_host_and_an_error_on_an_old_one() {
+    let open = knobdeck_sdk::make_full_id("example-rust", "open-overlay");
     let press = json!({"type": "invoke", "id": "r1", "instance_id": "o1", "action_id": open, "trigger": "press", "inputs": {}});
 
-    let dir = tempfile_dir("open-dial-new");
-    let mut h = Host::start_with(&dir, json!(["open_dial"]));
+    let dir = tempfile_dir("open-overlay-new");
+    let mut h = Host::start_with(&dir, json!(["open_overlay"]));
     h.expect("ready");
     h.send(press.clone());
     let call = h.expect("host_call");
-    assert_eq!((call["method"].as_str(), &call["params"]), (Some("open_dial"), &json!({"profile_id": "default"})));
+    assert_eq!((call["method"].as_str(), &call["params"]), (Some("open_overlay"), &json!({"profile_id": "default"})));
     h.send(json!({"type": "result", "id": call["id"], "ok": true, "value": false}));
     assert_eq!(h.expect_where("state", |m| m["instance_id"] == "o1" && m.get("label").is_some())["label"], "already open");
     drop(h.stdin);
     wait_exit(&mut h.child);
     std::fs::remove_dir_all(&dir).ok();
 
-    let dir = tempfile_dir("open-dial-old");
+    let dir = tempfile_dir("open-overlay-old");
     let mut h = Host::start(&dir);
     h.expect("ready");
     h.send(press);
@@ -371,9 +371,9 @@ fn subscribed_events_reach_on_event_and_ready_lists_them() {
     let ready = h.expect("ready");
     assert_eq!(
         ready["subscribe"],
-        json!(["dial_opened", "dial_closed", "companion_connected", "companion_disconnected", "companion_event"])
+        json!(["overlay_opened", "overlay_closed", "companion_connected", "companion_disconnected", "companion_event"])
     );
-    h.send(json!({"type": "event", "event": "dial_opened", "payload": {"profile_id": "default"}}));
+    h.send(json!({"type": "event", "event": "overlay_opened", "payload": {"profile_id": "default"}}));
     h.send(json!({"type": "event", "event": "some_future_event", "payload": 1}));
     // Still answering afterwards.
     h.send(json!({"type": "request", "id": "q", "method": "query", "params": {"query_id": "items", "inputs": {"group": "fruit"}}}));

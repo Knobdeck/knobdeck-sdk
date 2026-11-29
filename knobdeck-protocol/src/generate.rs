@@ -3,7 +3,7 @@
 //! (`KNOBDECK_BLESS=1 cargo test -p knobdeck-protocol --features schema` rewrites them).
 
 use crate::{
-    companion, control, events, features, fixtures, host_calls, requests, triggers, AppState, DialOpened, HostMsg, Notify, OpenDial, PluginMsg, MIN_PROTOCOL,
+    companion, control, events, features, fixtures, host_calls, requests, triggers, AppState, OverlayOpened, HostMsg, Notify, OpenOverlay, PluginMsg, MIN_PROTOCOL,
     PROTOCOL,
 };
 use serde_json::Value;
@@ -50,10 +50,10 @@ pub fn schemas() -> Vec<(&'static str, Value)> {
 /// Typed payloads that travel inside `event.payload`, `host_call.params` and `result.value`.
 pub fn payload_defs() -> BTreeMap<String, Value> {
     let mut g = schemars::SchemaGenerator::default();
-    g.subschema_for::<DialOpened>();
+    g.subschema_for::<OverlayOpened>();
     g.subschema_for::<Notify>();
     g.subschema_for::<AppState>();
-    g.subschema_for::<OpenDial>();
+    g.subschema_for::<OpenOverlay>();
     g.subschema_for::<crate::signals::SignalDecl>();
     g.subschema_for::<companion::Link>();
     g.subschema_for::<companion::LinkGone>();
@@ -366,7 +366,7 @@ built for protocol `p` runs on hosts that support `{MIN_PROTOCOL}..={PROTOCOL}` 
         if dir == "to_hub" {
             let _ = writeln!(
                 out,
-                "A companion (an add-on inside another app) dials KnobDeck's hub over a WebSocket on loopback: \
+                "A companion (an add-on inside another app) overlays KnobDeck's hub over a WebSocket on loopback: \
 `ws://127.0.0.1:<port>{}`, the port and a token in `{}` in KnobDeck's data folder (ports {}–{}). \
 Its `hello` names the plugin it belongs to; the plugin sees it through the `companion_*` events and host \
 calls. Companion protocol {}; same compatibility rules as the plugin protocol.\n",

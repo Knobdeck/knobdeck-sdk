@@ -19,7 +19,7 @@ fn automation() -> Result<IUIAutomation> {
     unsafe { CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER) }.map_err(err)
 }
 
-/// The focused element, unless it is KnobDeck's own (the dial still holds the focus).
+/// The focused element, unless it is KnobDeck's own (the overlay still holds the focus).
 fn focused(uia: &IUIAutomation) -> Result<Option<IUIAutomationElement>> {
     let el = match unsafe { uia.GetFocusedElement() } {
         Ok(el) => el,

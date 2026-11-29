@@ -15,7 +15,7 @@
 | `.setup(bin, page)` `.setup_inputs(vec![..])` `.setup_assets_dir(dir)` | a setup program (second `[[bin]]` calling `run_setup`) |
 | `.companion(id, name, url)` | a companion the plugin needs (browser extension, IDE plugin…): shown on the plugin page with where to get it, and on placed actions while it isn't connected |
 | `.on_ready(\|rt: &Runtime\| ..)` | once after the first sync; clone `rt` into your threads |
-| `.subscribe(&[..])` `.on_event(\|e: &Event, rt\| ..)` | host events: `protocol::events::{DIAL_OPENED, DIAL_CLOSED, PROFILES_CHANGED}` (hosts with the `events` feature) |
+| `.subscribe(&[..])` `.on_event(\|e: &Event, rt\| ..)` | host events: `protocol::events::{OVERLAY_OPENED, OVERLAY_CLOSED, PROFILES_CHANGED}` (hosts with the `events` feature) |
 | `.signal(SignalDecl::choice("files.extension", "File type", &[("pdf","PDF")]).multi())` `.on_signal_demand(\|wanted, rt\| ..)` | a value about the user's context that profile auto-open rules can test (hosts with the `signals` feature). Report it with `rt.signal(id, value)`, or `rt.clear_signal(id)` when it does not apply (different from an empty set `[]`). Watch only the signals `on_signal_demand` lists, report each one's current value when you start watching it, then on every change. Signals are pushed only: the host never asks for a value, so if a value has no event or hook behind it, it is not a signal. Ids are `<namespace>.<name>`, not tied to your plugin id (it ships per OS); an `enum` value outside the declared options is dropped |
 | `.on_shutdown(\|rt\| ..)` | the host kills the process 2 s later |
 | `.ack_timeout_ms(n)` `.query_timeout_ms(n)` | raise host timeouts for slow handlers |
@@ -59,8 +59,8 @@ Fields: `instance_id`, `action_id`, `trigger` (`press`, `adjust`, `hold_start`, 
 | `log(msg)` `data_dir()` `runtime()` | |
 | `send_keys(keys)` | host call; last resort |
 | `toast(msg)` | short message to the user (`notify` feature; plugin log on older hosts) |
-| `app_state()` | `AppState { os, host_version, dial_open }` (`app_state` feature; error on older hosts) |
-| `open_dial(Some("profile"))` | open the dial (`open_dial` feature): `Ok(true)` opened, `Ok(false)` already open; unknown profiles and rapid repeats are refused |
+| `app_state()` | `AppState { os, host_version, overlay_open }` (`app_state` feature; error on older hosts) |
+| `open_overlay(Some("profile"))` | open the overlay (`open_overlay` feature): `Ok(true)` opened, `Ok(false)` already open; unknown profiles and rapid repeats are refused |
 | `Plugin::companions()` + `companion::{parse, request, check, links}` | app-side companions through KnobDeck's hub (`companion_hub` feature); see the `companion` module docs |
 | `focus_app(app)` | os-window: the app's frontmost window to the front (in this process) |
 | `installed_apps()` | os-apps: cached `Vec<InstalledApp>` (`label`, `value`, `executable`, `working_dir`) |

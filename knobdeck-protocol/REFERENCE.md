@@ -10,11 +10,11 @@ Machine-readable forms: `schema/*.json` (JSON Schema for each direction of both 
 
 ## Names
 
-- **Features (`hello.features`):** `state_match`, `events`, `notify`, `app_state`, `open_dial`, `companion_hub`, `state_value`, `signals`
-- **Events (`ready.subscribe`, `subscribe`, `event.event`):** `focus_changed`, `dial_opened`, `dial_closed`, `profiles_changed`, `companion_connected`, `companion_disconnected`, `companion_event`
+- **Features (`hello.features`):** `state_match`, `events`, `notify`, `app_state`, `open_overlay`, `companion_hub`, `state_value`, `signals`
+- **Events (`ready.subscribe`, `subscribe`, `event.event`):** `focus_changed`, `overlay_opened`, `overlay_closed`, `profiles_changed`, `companion_connected`, `companion_disconnected`, `companion_event`
 - **Triggers (`invoke.trigger`):** `press`, `hold_start`, `hold_end`, `adjust`
 - **Request methods (`request.method`):** `query`, `wheel`
-- **Host calls (`host_call.method`):** `send_keys`, `notify`, `app_state`, `open_dial`, `companion_request`, `companion_links`
+- **Host calls (`host_call.method`):** `send_keys`, `notify`, `app_state`, `open_overlay`, `companion_request`, `companion_links`
 
 ## Host → plugin
 
@@ -34,7 +34,7 @@ The body of `hello`: who the plugin is and what the host can do.
 | `host_pid` | `number` | no | The host's process id, so a plugin can leave KnobDeck's own windows out of "the target window". |
 
 ```json
-{"type":"hello","protocol":2,"plugin_id":"example-rust","data_dir":"/tmp/knobdeck/plugin-data/example-rust","host_version":"1.0.0","features":["state_match","events","notify","app_state","open_dial","companion_hub","state_value","signals"],"host_pid":4242}
+{"type":"hello","protocol":2,"plugin_id":"example-rust","data_dir":"/tmp/knobdeck/plugin-data/example-rust","host_version":"1.0.0","features":["state_match","events","notify","app_state","open_overlay","companion_hub","state_value","signals"],"host_pid":4242}
 ```
 
 ### `sync`
@@ -95,8 +95,8 @@ A host event the plugin subscribed to.
 
 ```json
 {"type":"event","event":"focus_changed","payload":{"app":"code.exe"}}
-{"type":"event","event":"dial_opened","payload":{"profile_id":"default"}}
-{"type":"event","event":"dial_closed","payload":{}}
+{"type":"event","event":"overlay_opened","payload":{"profile_id":"default"}}
+{"type":"event","event":"overlay_closed","payload":{}}
 {"type":"event","event":"companion_connected","payload":{"link":"photoshop-1","instance":"6f1c2b9e-ps-2026","app":"photoshop","app_version":"27.1.0","name":"Photoshop 2026","version":"1.0.0","features":["layers"]}}
 {"type":"event","event":"companion_event","payload":{"link":"photoshop-1","event":"tool_changed","payload":{"tool":"eraser"}}}
 {"type":"event","event":"companion_disconnected","payload":{"link":"photoshop-1"}}
@@ -118,7 +118,7 @@ The answer to a plugin's `host_call`.
 ```json
 {"type":"result","id":"h1","ok":true,"value":null}
 {"type":"result","id":"h2","ok":false,"error":"not possible"}
-{"type":"result","id":"c2","ok":true,"value":{"os":"linux","host_version":"1.0.0","dial_open":false}}
+{"type":"result","id":"c2","ok":true,"value":{"os":"linux","host_version":"1.0.0","overlay_open":false}}
 {"type":"result","id":"c5","ok":true,"value":{"id":"7","ok":true,"result":{"tool":"brush"}}}
 ```
 
@@ -263,7 +263,7 @@ Ask the host to do something; answered by a `result` with the same `id`.
 {"type":"host_call","id":"c1","method":"send_keys","params":{"keys":"ctrl+m"}}
 {"type":"host_call","id":"c2","method":"notify","params":{"message":"Copied","level":"info"}}
 {"type":"host_call","id":"c3","method":"app_state","params":{}}
-{"type":"host_call","id":"c4","method":"open_dial","params":{"profile_id":"streaming"}}
+{"type":"host_call","id":"c4","method":"open_overlay","params":{"profile_id":"streaming"}}
 {"type":"host_call","id":"c5","method":"companion_request","params":{"link":"photoshop-1","action":"set-tool","params":{"tool":"brush"},"timeout_ms":5000}}
 {"type":"host_call","id":"c6","method":"companion_links","params":{}}
 ```
@@ -278,7 +278,7 @@ Replace the plugin's event subscriptions.
 
 ```json
 {"type":"subscribe","events":["focus_changed"]}
-{"type":"subscribe","events":["dial_opened","dial_closed","profiles_changed"]}
+{"type":"subscribe","events":["overlay_opened","overlay_closed","profiles_changed"]}
 ```
 
 ### `signal`
@@ -339,7 +339,7 @@ shows it on the plugin page and on placed actions; it forgets it when the plugin
 
 ## Companion → hub (layer 2)
 
-A companion (an add-on inside another app) dials KnobDeck's hub over a WebSocket on loopback: `ws://127.0.0.1:<port>/companion`, the port and a token in `companion-hub.json` in KnobDeck's data folder (ports 32150–32154). Its `hello` names the plugin it belongs to; the plugin sees it through the `companion_*` events and host calls. Companion protocol 1; same compatibility rules as the plugin protocol.
+A companion (an add-on inside another app) overlays KnobDeck's hub over a WebSocket on loopback: `ws://127.0.0.1:<port>/companion`, the port and a token in `companion-hub.json` in KnobDeck's data folder (ports 32150–32154). Its `hello` names the plugin it belongs to; the plugin sees it through the `companion_*` events and host calls. Companion protocol 1; same compatibility rules as the plugin protocol.
 
 ### `hello`
 
@@ -461,7 +461,7 @@ Run an action in the app; answered by a `response` with the same `id`.
 
 ## Control client → KnobDeck (layer 3)
 
-A local program drives KnobDeck over a Unix socket (`<runtime folder>/knobdeck/control.sock`) on macOS and Linux or a named pipe (`\\.\pipe\knobdeck-control-<user name>`) on Windows, one JSON object per line. Off by default (`controlApi.enabled` in settings). The first line is `hello` with the token from `control-token` in KnobDeck's data folder. Commands: `open_dial`, `close_dial`, `run_item`, `list_profiles`, `list_plugins`, `subscribe`, `list_items`. Control protocol 1.
+A local program drives KnobDeck over a Unix socket (`<runtime folder>/knobdeck/control.sock`) on macOS and Linux or a named pipe (`\\.\pipe\knobdeck-control-<user name>`) on Windows, one JSON object per line. Off by default (`controlApi.enabled` in settings). The first line is `hello` with the token from `control-token` in KnobDeck's data folder. Commands: `open_overlay`, `close_overlay`, `run_item`, `list_profiles`, `list_plugins`, `subscribe`, `list_items`. Control protocol 1.
 
 ### `hello`
 
@@ -490,12 +490,12 @@ Run a command; answered by a `response` with the same `id`.
 | `params` | `unknown` | no |  |
 
 ```json
-{"type":"request","id":"1","cmd":"open_dial","params":{"profile_id":"streaming"}}
+{"type":"request","id":"1","cmd":"open_overlay","params":{"profile_id":"streaming"}}
 {"type":"request","id":"2","cmd":"run_item","params":{"profile_id":"streaming","item_id":"mute-mic"}}
 {"type":"request","id":"3","cmd":"run_item","params":{"profile_id":"streaming","item_id":"volume","value":40.0}}
 {"type":"request","id":"4","cmd":"list_profiles","params":{}}
-{"type":"request","id":"5","cmd":"subscribe","params":{"events":["dial_opened","dial_closed"]}}
-{"type":"request","id":"6","cmd":"close_dial","params":{}}
+{"type":"request","id":"5","cmd":"subscribe","params":{"events":["overlay_opened","overlay_closed"]}}
+{"type":"request","id":"6","cmd":"close_overlay","params":{}}
 {"type":"request","id":"7","cmd":"list_plugins","params":{}}
 {"type":"request","id":"8","cmd":"list_items","params":{"profile_id":"streaming"}}
 ```
@@ -513,7 +513,7 @@ Run a command; answered by a `response` with the same `id`.
 | `commands` | `string[]` | yes | The `commands` this KnobDeck takes. |
 
 ```json
-{"type":"ready","protocol":1,"host_version":"1.0.0","commands":["open_dial","close_dial","run_item","list_profiles","list_plugins","subscribe","list_items"]}
+{"type":"ready","protocol":1,"host_version":"1.0.0","commands":["open_overlay","close_overlay","run_item","list_profiles","list_plugins","subscribe","list_items"]}
 ```
 
 ### `refused`
@@ -544,7 +544,7 @@ The answer to a `request`.
 {"type":"response","id":"4","ok":true,"result":[{"id":"default","name":"Default","default":true},{"id":"streaming","name":"Streaming","default":false,"assistant":true}]}
 {"type":"response","id":"7","ok":true,"result":[{"id":"obs","name":"OBS Studio","version":"1.4.0","status":"running"}]}
 {"type":"response","id":"8","ok":true,"result":[{"id":"mute-mic","label":"Mute Mic","kind":"toggle","plugin":"discord"},{"id":"volume","label":"Volume","kind":"slider","min":0.0,"max":100.0,"unit":"%"},{"id":"scene-live","label":"Live","kind":"button","plugin":"obs","folder":"Scenes"}]}
-{"type":"response","id":"2","ok":false,"error":"no item \"mute-mic\" in dial profile \"streaming\""}
+{"type":"response","id":"2","ok":false,"error":"no item \"mute-mic\" in overlay profile \"streaming\""}
 ```
 
 ### `event`
@@ -557,7 +557,7 @@ A subscribed host event.
 | `payload` | `unknown` | no |  |
 
 ```json
-{"type":"event","event":"dial_opened","payload":{"profile_id":"streaming"}}
+{"type":"event","event":"overlay_opened","payload":{"profile_id":"streaming"}}
 ```
 
 ## Payloads
@@ -584,15 +584,15 @@ The answer to the `app_state` host call.
 |---|---|---|---|
 | `os` | `string` | yes | `windows`, `macos` or `linux`. |
 | `host_version` | `string` | yes |  |
-| `dial_open` | `boolean` | yes | Whether the dial is on screen. |
+| `overlay_open` | `boolean` | yes | Whether the overlay is on screen. |
 
-### `DialOpened`
+### `OverlayOpened`
 
-Payload of the `dial_opened` event.
+Payload of the `overlay_opened` event.
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `profile_id` | `string` | yes | The profile the dial shows. |
+| `profile_id` | `string` | yes | The profile the overlay shows. |
 
 ### `Discovery`
 
@@ -612,7 +612,7 @@ One item in `list_items`.
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `id` | `string` | yes | The id `run_item` takes. |
-| `label` | `string` | yes | The label the user sees on the dial. |
+| `label` | `string` | yes | The label the user sees on the overlay. |
 | `kind` | `string` | yes | `button`, `toggle`, `slider`, `dynamic`, `multi` or `folder`. |
 | `plugin` | `string` | no | The plugin that runs it; none for KnobDeck's own actions. |
 | `folder` | `string` | no | The folder it sits in, by label (`Streaming / Scenes`); none at the top level. |
@@ -669,7 +669,7 @@ Payload of `companion_disconnected`.
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `profile_id` | `string` | yes | A dial profile id (`list_profiles`). |
+| `profile_id` | `string` | yes | A overlay profile id (`list_profiles`). |
 
 ### `Notify`
 
@@ -680,13 +680,13 @@ Payload of `companion_disconnected`.
 | `message` | `string` | yes | One short sentence. The host may shorten long text. |
 | `level` | `string` | no | `info` (default) or `error`. Unknown values read as `info`. |
 
-### `OpenDial`
+### `OpenOverlay`
 
-`params` of the `open_dial` host call.
+`params` of the `open_overlay` host call.
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `profile_id` | `string` | no | The dial profile to show. Absent: the one the user's auto-open rules pick, as the dial keybind does. |
+| `profile_id` | `string` | no | The overlay profile to show. Absent: the one the user's auto-open rules pick, as the overlay keybind does. |
 
 ### `PluginSummary`
 
@@ -701,13 +701,13 @@ One plugin in `list_plugins`.
 
 ### `ProfileSummary`
 
-One dial profile in `list_profiles`.
+One overlay profile in `list_profiles`.
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `id` | `string` | yes |  |
 | `name` | `string` | yes |  |
-| `default` | `boolean` | no | The profile the dial keybind opens when no auto-open rule matches. |
+| `default` | `boolean` | no | The profile the overlay keybind opens when no auto-open rule matches. |
 | `assistant` | `boolean` | no | The user lets AI assistants see and run this profile's items. |
 
 ### `RunItem`
@@ -716,7 +716,7 @@ One dial profile in `list_profiles`.
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `profile_id` | `string` | yes | A dial profile id (`list_profiles`). |
+| `profile_id` | `string` | yes | A overlay profile id (`list_profiles`). |
 | `item_id` | `string` | yes | The item's id in that profile (folders included). |
 | `value` | `number` | no | For a slider: the value to set. |
 

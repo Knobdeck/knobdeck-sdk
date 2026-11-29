@@ -75,8 +75,8 @@ fn main() {
             ctx.set_visual(Visual::new().label(format!("{} {}", st.os, st.host_version)));
             Ok(())
         }))
-        .action(Action::button("open-dial", "Open dial (open_dial demo)").on_press(|ctx| {
-            let opened = ctx.open_dial(Some("default"))?;
+        .action(Action::button("open-overlay", "Open overlay (open_overlay demo)").on_press(|ctx| {
+            let opened = ctx.open_overlay(Some("default"))?;
             ctx.set_label(if opened { "opened" } else { "already open" });
             Ok(())
         }))
@@ -88,7 +88,7 @@ fn main() {
             Ok(())
         }))
         // Host events (a KnobDeck with the `events` feature sends these), and companions.
-        .subscribe(&[events::DIAL_OPENED, events::DIAL_CLOSED])
+        .subscribe(&[events::OVERLAY_OPENED, events::OVERLAY_CLOSED])
         .companions()
         .on_event(|ev, rt| {
             match companion::parse(ev) {

@@ -89,6 +89,7 @@ runs any command, so a plugin in another language is checked the same way:
 | `Action::toggle(id, label)` | `on_press` | `.state(value, label, icon)` ×N; first is the default; `.initial(..)` / `.initial_with(..)` override |
 | `Action::hold(id, label)` | `on_hold_start`, `on_hold_end` | `.released(label, icon)`, `.held(label, icon)` |
 | `Action::slider(id, label, min, max)` | `on_adjust` | `ctx.value` (absolute) or `ctx.delta`; `.step()`, `.unit()` |
+| `Action::dial(id, label)` | `on_left`, `on_right`, `on_press` (one is needed) | `ctx.ticks` (1 or more) says how far it turned; a hardware dial only, never a key. A host that stacks dials on one physical dial keeps the press for itself, so only turns reach the plugin |
 | `Action::wheel(id, label)` | `on_open` → `Vec<slice>`, `on_child_press` | max 16 buttons (extra are truncated) |
 
 `.volatile()` re-computes the initial state on every sync and, with the `os-window` feature, whenever

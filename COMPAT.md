@@ -59,6 +59,10 @@ host puts in the tile title's `{0}` / `%0%`; the SDK sends it as `label` to a ho
 feature checks the list and falls back when it is absent; the SDK does this for you. Features are
 additive and don't count toward the protocol number. New host calls and events follow the same rule.
 
+The `dial` action type (`Action::dial`) and its `left` / `right` triggers (`inputs.ticks`) are additive too: a host
+without dials never offers such an action, so it never sends those triggers. A dial's press is the ordinary `press`;
+where the host stacks dials it keeps the press for itself.
+
 ## The contract crate and the fixtures
 
 `knobdeck-protocol` defines every frame: `HostMsg` (host → plugin) and `PluginMsg` (plugin → host),

@@ -29,6 +29,7 @@
 | `Action::toggle(id, label)` | `.on_press`; `.state(value, label, icon)` ×N (first = default) |
 | `Action::hold(id, label)` | `.on_hold_start`, `.on_hold_end`; `.released(label, icon)`, `.held(label, icon)` |
 | `Action::slider(id, label, min, max)` | `.on_adjust` (`ctx.value` absolute or `ctx.delta`); `.step(n)`, `.unit("%")` |
+| `Action::dial(id, label)` | `.on_left` / `.on_right` (`ctx.ticks`, 1 or more) and `.on_press`; one is needed. Hardware dials only; a turn with no handler for that way does nothing |
 | `Action::wheel(id, label)` | `.on_open(\|o: &OpenCtx\| Ok(vec![json!({"id": "1", "label": "One", "icon": "star"})]))` (max 16), `.on_child_press(\|ctx\| ..)` with `ctx.child_id` |
 
 Common: `.icon(name)`, `.inputs(vec![..])`, `.platforms(..)`, `.volatile()` (re-run `initial` on sync and, with

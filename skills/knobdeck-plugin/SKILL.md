@@ -81,6 +81,7 @@ Action ids (`"play-pause"`) are saved in users' layouts: never rename one after 
 | `Action::toggle(id, label)` | `on_press` | `.state(value, label, icon)` ×N, first is default; `ctx.set_state(..)` switches |
 | `Action::hold(id, label)` | `on_hold_start`, `on_hold_end` | `.released(label, icon)`, `.held(label, icon)` |
 | `Action::slider(id, label, min, max)` | `on_adjust` | `ctx.value` (absolute) or `ctx.delta`; `.step()`, `.unit()` |
+| `Action::dial(id, label)` | `on_left`, `on_right`, `on_press` (one is needed) | `ctx.ticks` (1 or more) says how far it turned; a hardware dial only, never a key. A host that stacks dials on one physical dial keeps the press for itself, so only turns reach the plugin |
 | `Action::wheel(id, label)` | `on_open` → `Vec<Value>` slices, `on_child_press` | max 16 slices; `ctx.child_id` says which |
 
 On any action: `.icon(..)`, `.inputs(vec![..])`, `.platforms(&["macos"])`, `.volatile()` (re-run

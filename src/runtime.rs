@@ -874,6 +874,7 @@ fn handle_invoke(core: &Arc<Core>, msg: Value) {
         v => Some(value_str(v)),
     };
     let is_adjust = def.kind == Kind::Slider && trigger == "adjust";
+    let is_turn = def.kind == Kind::Dial && (trigger == "left" || trigger == "right");
     let context = crate::context::prefetch(&def.needs, def.needs_budget.unwrap_or(crate::context::DEFAULT_BUDGET));
     let ctx = Ctx {
         instance_id: instance_id.clone(),
@@ -884,6 +885,7 @@ fn handle_invoke(core: &Arc<Core>, msg: Value) {
         child_id: child_id.clone(),
         value: if is_adjust { inputs.get("value").and_then(num) } else { None },
         delta: if is_adjust { inputs.get("delta").and_then(num) } else { None },
+        ticks: if is_turn { Some(inputs.get("ticks").and_then(num).map_or(1, |t| t.max(1.0) as u32)) } else { None },
         inputs,
         rt: rt.clone(),
         context,
@@ -896,8 +898,16 @@ fn handle_invoke(core: &Arc<Core>, msg: Value) {
         }
         return;
     }
+    // A dial's turn with no handler for that way does nothing (it must not fall through to `on_press`).
+    if is_turn && (if trigger == "left" { def.on_left.is_none() } else { def.on_right.is_none() }) {
+        return;
+    }
     let handler = if is_adjust && def.on_adjust.is_some() {
         &def.on_adjust
+    } else if is_turn && trigger == "left" {
+        &def.on_left
+    } else if is_turn {
+        &def.on_right
     } else if trigger == "hold_start" && def.on_hold_start.is_some() {
         &def.on_hold_start
     } else if trigger == "hold_end" && def.on_hold_end.is_some() {

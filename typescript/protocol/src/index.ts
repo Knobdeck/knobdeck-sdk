@@ -25,19 +25,19 @@ export const CONTROL_PIPE_PREFIX = "\\\\.\\pipe\\knobdeck-control-";
 export const CONTROL_TOKEN_FILE = "control-token";
 
 /** Commands of the control API. */
-export const CONTROL_COMMANDS = ["open_dial", "close_dial", "run_item", "list_profiles", "list_plugins", "subscribe", "list_items"] as const;
+export const CONTROL_COMMANDS = ["open_overlay", "close_overlay", "run_item", "list_profiles", "list_plugins", "subscribe", "list_items"] as const;
 export type ControlCommand = (typeof CONTROL_COMMANDS)[number];
 
 /** Optional host behaviour, listed in `hello.features`. */
-export const FEATURES = ["state_match", "events", "notify", "app_state", "open_dial", "companion_hub", "state_value", "signals"] as const;
+export const FEATURES = ["state_match", "events", "notify", "app_state", "open_overlay", "companion_hub", "state_value", "signals"] as const;
 export type Feature = (typeof FEATURES)[number];
 
 /** Host events a plugin can subscribe to. */
-export const EVENTS = ["focus_changed", "dial_opened", "dial_closed", "profiles_changed", "companion_connected", "companion_disconnected", "companion_event"] as const;
+export const EVENTS = ["focus_changed", "overlay_opened", "overlay_closed", "profiles_changed", "companion_connected", "companion_disconnected", "companion_event"] as const;
 export type EventName = (typeof EVENTS)[number];
 
 /** Values of `invoke.trigger`. */
-export const TRIGGERS = ["press", "hold_start", "hold_end", "adjust"] as const;
+export const TRIGGERS = ["press", "hold_start", "hold_end", "adjust", "left", "right"] as const;
 export type Trigger = (typeof TRIGGERS)[number];
 
 /** Values of `request.method`. */
@@ -45,7 +45,7 @@ export const REQUESTS = ["query", "wheel"] as const;
 export type RequestMethod = (typeof REQUESTS)[number];
 
 /** Values of `host_call.method`. */
-export const HOST_CALLS = ["send_keys", "notify", "app_state", "open_dial", "companion_request", "companion_links"] as const;
+export const HOST_CALLS = ["send_keys", "notify", "app_state", "open_overlay", "companion_request", "companion_links"] as const;
 export type HostCallMethod = (typeof HOST_CALLS)[number];
 
 /** The body of a companion's `response`: how an action went. */
@@ -66,8 +66,8 @@ export interface AppState {
   /** `windows`, `macos` or `linux`. */
   os: string;
   host_version: string;
-  /** Whether the dial is on screen. */
-  dial_open: boolean;
+  /** Whether the overlay is on screen. */
+  overlay_open: boolean;
 }
 
 /** `result`: the answer to a `request` (plugin → host) or a `host_call` (host → plugin). */
@@ -101,12 +101,6 @@ export interface CompanionInfo {
   features?: string[];
   /** `Discovery::token`, when the companion could read the discovery file. */
   token?: string;
-}
-
-/** Payload of the `dial_opened` event. */
-export interface DialOpened {
-  /** The profile the dial shows. */
-  profile_id: string;
 }
 
 /** What the hub writes to `DISCOVERY_FILE`. */
@@ -192,7 +186,7 @@ export interface Invoke {
 export interface ItemSummary {
   /** The id `run_item` takes. */
   id: string;
-  /** The label the user sees on the dial. */
+  /** The label the user sees on the overlay. */
   label: string;
   /** `button`, `toggle`, `slider`, `dynamic`, `multi` or `folder`. */
   kind: string;
@@ -246,7 +240,7 @@ export interface LinkRequest {
 
 /** `params` of `list_items`. */
 export interface ListItems {
-  /** A dial profile id (`list_profiles`). */
+  /** A overlay profile id (`list_profiles`). */
   profile_id: string;
 }
 
@@ -258,13 +252,19 @@ export interface Notify {
   level?: string;
 }
 
-/** `params` of the `open_dial` host call. */
-export interface OpenDial {
+/** `params` of the `open_overlay` host call. */
+export interface OpenOverlay {
   /**
-   * The dial profile to show. Absent: the one the user's auto-open rules pick, as the dial
+   * The overlay profile to show. Absent: the one the user's auto-open rules pick, as the overlay
    * keybind does.
    */
   profile_id?: string;
+}
+
+/** Payload of the `overlay_opened` event. */
+export interface OverlayOpened {
+  /** The profile the overlay shows. */
+  profile_id: string;
 }
 
 /** One plugin in `list_plugins`. */
@@ -276,11 +276,11 @@ export interface PluginSummary {
   status: string;
 }
 
-/** One dial profile in `list_profiles`. */
+/** One overlay profile in `list_profiles`. */
 export interface ProfileSummary {
   id: string;
   name: string;
-  /** The profile the dial keybind opens when no auto-open rule matches. */
+  /** The profile the overlay keybind opens when no auto-open rule matches. */
   default?: boolean;
   /** The user lets AI assistants see and run this profile's items. */
   assistant?: boolean;
@@ -288,7 +288,7 @@ export interface ProfileSummary {
 
 /** `params` of `run_item`. */
 export interface RunItem {
-  /** A dial profile id (`list_profiles`). */
+  /** A overlay profile id (`list_profiles`). */
   profile_id: string;
   /** The item's id in that profile (folders included). */
   item_id: string;

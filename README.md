@@ -72,7 +72,7 @@ steps file to exercise actions:
 ```
 
 `send_keys` gets a stub answer and is flagged, since it means the action fell back to keystrokes;
-`notify`, `app_state` and `open_dial` get the answers KnobDeck gives; any other host call is refused, as KnobDeck does. It fails when the
+`notify`, `app_state` and `open_overlay` get the answers KnobDeck gives; any other host call is refused, as KnobDeck does. It fails when the
 plugin writes anything but protocol messages to stdout.
 
 `knobdeck-plugin conform` checks that a plugin follows the protocol: `ready` and its protocol, `ack`
@@ -89,6 +89,7 @@ runs any command, so a plugin in another language is checked the same way:
 | `Action::toggle(id, label)` | `on_press` | `.state(value, label, icon)` ×N; first is the default; `.initial(..)` / `.initial_with(..)` override |
 | `Action::hold(id, label)` | `on_hold_start`, `on_hold_end` | `.released(label, icon)`, `.held(label, icon)` |
 | `Action::slider(id, label, min, max)` | `on_adjust` | `ctx.value` (absolute) or `ctx.delta`; `.step()`, `.unit()` |
+| `Action::dial(id, label)` | `on_left`, `on_right`, `on_press` (one is needed) | `ctx.ticks` (1 or more) says how far it turned; a hardware dial only, never a key. A host that stacks dials on one physical dial keeps the press for itself, so only turns reach the plugin |
 | `Action::wheel(id, label)` | `on_open` → `Vec<slice>`, `on_child_press` | max 16 buttons (extra are truncated) |
 
 `.volatile()` re-computes the initial state on every sync and, with the `os-window` feature, whenever
@@ -233,7 +234,7 @@ let src = ctx.expand_as(&tpl, os::placeholders::Escape::AppleScript)?; // "strin
 `{selection:raw}` (or `:url`, `:shell`) overrides the escaping for one placeholder.
 
 `target()` skips KnobDeck's windows (the host's pid comes in `hello`), so a slider that keeps the
-dial focused still acts on the app under it. `.volatile()` actions re-run `initial()` from an
+overlay focused still acts on the app under it. `.volatile()` actions re-run `initial()` from an
 event-driven watcher (`window::watch`) while one is placed; nothing polls. `app_id` is the exe name
 on Windows, the bundle id on macOS and the window class / Wayland app id on Linux. On Linux the
 window functions work on KDE Plasma, GNOME (with the KnobDeck Shell extension, which Linux Tools
@@ -269,7 +270,7 @@ Plugin::new(..).query("scenes", |ctx| Ok(json!([{"value": "1", "label": "Main"}]
 
 `on_ready` fires once after the first sync with a cloneable, `Send` [`Runtime`]; move it into your
 own threads to push `set_state` / `notify` / `notify_matching` / `notify_visual` / `set_error`. `subscribe(&[..])`
-+ `on_event` receive host events: `dial_opened`, `dial_closed`, `profiles_changed` (names in `knobdeck_sdk::protocol::events`; window changes come from `os::window::watch`). `ctx.toast(msg)` shows the user a short message and `ctx.app_state()` reads KnobDeck's OS, version and dial state; `ctx.open_dial(Some("streaming"))` opens the dial; `rt.has_feature(name)` tells you what the host supports. `Plugin::companions()` and the `companion` module let an add-on inside another app (a Photoshop panel, a Blender add-on) talk to the plugin through KnobDeck's companion hub; the plugin opens no port. `on_shutdown` runs when the host stops the plugin (stdin closes
++ `on_event` receive host events: `overlay_opened`, `overlay_closed`, `profiles_changed` (names in `knobdeck_sdk::protocol::events`; window changes come from `os::window::watch`). `ctx.toast(msg)` shows the user a short message and `ctx.app_state()` reads KnobDeck's OS, version and overlay state; `ctx.open_overlay(Some("streaming"))` opens the overlay; `rt.has_feature(name)` tells you what the host supports. `Plugin::companions()` and the `companion` module let an add-on inside another app (a Photoshop panel, a Blender add-on) talk to the plugin through KnobDeck's companion hub; the plugin opens no port. `on_shutdown` runs when the host stops the plugin (stdin closes
 or `shutdown` arrives); the host kills it 2 s later.
 
 ## Data and logs
@@ -337,7 +338,7 @@ Run the sign-in in the setup program; the token is kept in the OS credential sto
 ## Protocol v2
 
 One JSON object per line, about plugins only (no foreground, selection or other OS context).
-`hello` carries `host_pid`, KnobDeck's process id. Host calls: `send_keys`, `notify`, `app_state`, `open_dial`, `companion_request`, `companion_links`. Every frame is defined in
+`hello` carries `host_pid`, KnobDeck's process id. Host calls: `send_keys`, `notify`, `app_state`, `open_overlay`, `companion_request`, `companion_links`. Every frame is defined in
 `knobdeck-protocol` and spelled out in [`knobdeck-protocol/REFERENCE.md`](knobdeck-protocol/REFERENCE.md). Host → plugin on stdin: `hello` (first), `sync`, `invoke`, `request`
 (`query` / `wheel`), `event`, `result` (answer to `host_call`), `shutdown`. Plugin → host on stdout:
 `ready` (first), `ack`, `done`, `state`, `error`, `result` (answer to `request`), `host_call`,

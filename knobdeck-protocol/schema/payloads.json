@@ -44,30 +44,17 @@
         "host_version": {
           "type": "string"
         },
-        "dial_open": {
+        "overlay_open": {
           "type": "boolean",
-          "description": "Whether the dial is on screen."
+          "description": "Whether the overlay is on screen."
         }
       },
       "required": [
         "os",
         "host_version",
-        "dial_open"
+        "overlay_open"
       ],
       "description": "The answer to the `app_state` host call."
-    },
-    "DialOpened": {
-      "type": "object",
-      "properties": {
-        "profile_id": {
-          "type": "string",
-          "description": "The profile the dial shows."
-        }
-      },
-      "required": [
-        "profile_id"
-      ],
-      "description": "Payload of the `dial_opened` event."
     },
     "Discovery": {
       "type": "object",
@@ -110,7 +97,7 @@
         },
         "label": {
           "type": "string",
-          "description": "The label the user sees on the dial."
+          "description": "The label the user sees on the overlay."
         },
         "kind": {
           "type": "string",
@@ -273,7 +260,7 @@
       "properties": {
         "profile_id": {
           "type": "string",
-          "description": "A dial profile id (`list_profiles`)."
+          "description": "A overlay profile id (`list_profiles`)."
         }
       },
       "required": [
@@ -301,7 +288,7 @@
       ],
       "description": "`params` of the `notify` host call."
     },
-    "OpenDial": {
+    "OpenOverlay": {
       "type": "object",
       "properties": {
         "profile_id": {
@@ -309,10 +296,23 @@
             "string",
             "null"
           ],
-          "description": "The dial profile to show. Absent: the one the user's auto-open rules pick, as the dial\nkeybind does."
+          "description": "The overlay profile to show. Absent: the one the user's auto-open rules pick, as the overlay\nkeybind does."
         }
       },
-      "description": "`params` of the `open_dial` host call."
+      "description": "`params` of the `open_overlay` host call."
+    },
+    "OverlayOpened": {
+      "type": "object",
+      "properties": {
+        "profile_id": {
+          "type": "string",
+          "description": "The profile the overlay shows."
+        }
+      },
+      "required": [
+        "profile_id"
+      ],
+      "description": "Payload of the `overlay_opened` event."
     },
     "PluginSummary": {
       "type": "object",
@@ -352,7 +352,7 @@
         },
         "default": {
           "type": "boolean",
-          "description": "The profile the dial keybind opens when no auto-open rule matches.",
+          "description": "The profile the overlay keybind opens when no auto-open rule matches.",
           "default": false
         },
         "assistant": {
@@ -364,14 +364,14 @@
         "id",
         "name"
       ],
-      "description": "One dial profile in `list_profiles`."
+      "description": "One overlay profile in `list_profiles`."
     },
     "RunItem": {
       "type": "object",
       "properties": {
         "profile_id": {
           "type": "string",
-          "description": "A dial profile id (`list_profiles`)."
+          "description": "A overlay profile id (`list_profiles`)."
         },
         "item_id": {
           "type": "string",

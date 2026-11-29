@@ -24,7 +24,7 @@ new Plugin({ id: "hello", name: "Hello", version: "1.0.0" })
 - Handlers may be async; invokes for one instance run in order, `ack` is sent at once and `done`
   when the handler returns.
 - `ctx.fail(msg)` reports an error and stops; a thrown error is reported the same way.
-- `ctx.toast()`, `ctx.appState()`, `ctx.openDial()` need a KnobDeck with the matching feature
+- `ctx.toast()`, `ctx.appState()`, `ctx.openOverlay()` need a KnobDeck with the matching feature
   (`toast` falls back to the log). `ctx.sendKeys()` is the last resort.
 - No OS code here: anything native goes through host calls. Plugins that need OS readers use the
   Rust SDK.

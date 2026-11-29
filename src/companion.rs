@@ -1,4 +1,4 @@
-//! Companions: an add-on inside another app (a Photoshop panel, a Blender add-on…) that dials
+//! Companions: an add-on inside another app (a Photoshop panel, a Blender add-on…) that overlays
 //! KnobDeck's companion hub and is relayed to this plugin. The plugin never opens a port.
 //!
 //! ```no_run

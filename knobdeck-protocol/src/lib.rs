@@ -49,8 +49,8 @@ pub mod features {
     /// The host takes the [`app_state`](crate::host_calls::APP_STATE) host call.
     pub const APP_STATE: &str = "app_state";
 
-    /// The host takes the [`open_dial`](crate::host_calls::OPEN_DIAL) host call.
-    pub const OPEN_DIAL: &str = "open_dial";
+    /// The host takes the [`open_overlay`](crate::host_calls::OPEN_OVERLAY) host call.
+    pub const OPEN_OVERLAY: &str = "open_overlay";
 
     /// The host runs the companion hub: the `companion_*` events and host calls
     /// ([`crate::companion`]).
@@ -64,7 +64,7 @@ pub mod features {
     pub const SIGNALS: &str = "signals";
 
     /// Every feature defined by this version of the protocol.
-    pub const ALL: &[&str] = &[STATE_MATCH, EVENTS, NOTIFY, APP_STATE, OPEN_DIAL, COMPANION_HUB, STATE_VALUE, SIGNALS];
+    pub const ALL: &[&str] = &[STATE_MATCH, EVENTS, NOTIFY, APP_STATE, OPEN_OVERLAY, COMPANION_HUB, STATE_VALUE, SIGNALS];
 }
 
 /// Host events a plugin can subscribe to (`ready.subscribe`, `subscribe`).
@@ -74,11 +74,11 @@ pub mod events {
     /// in the SDK. Subscribing is still allowed.
     pub const FOCUS_CHANGED: &str = "focus_changed";
 
-    /// The dial opened. Payload: [`DialOpened`](crate::DialOpened). Needs `events`.
-    pub const DIAL_OPENED: &str = "dial_opened";
+    /// The overlay opened. Payload: [`OverlayOpened`](crate::OverlayOpened). Needs `events`.
+    pub const OVERLAY_OPENED: &str = "overlay_opened";
 
-    /// The dial closed. Payload: `{}`. Needs `events`.
-    pub const DIAL_CLOSED: &str = "dial_closed";
+    /// The overlay closed. Payload: `{}`. Needs `events`.
+    pub const OVERLAY_CLOSED: &str = "overlay_closed";
 
     /// The user's profiles were edited, added or removed (placed instances arrive separately, as
     /// `sync`). Payload: `{}`. Needs `events`.
@@ -96,8 +96,8 @@ pub mod events {
 
     pub const ALL: &[&str] = &[
         FOCUS_CHANGED,
-        DIAL_OPENED,
-        DIAL_CLOSED,
+        OVERLAY_OPENED,
+        OVERLAY_CLOSED,
         PROFILES_CHANGED,
         COMPANION_CONNECTED,
         COMPANION_DISCONNECTED,
@@ -112,8 +112,13 @@ pub mod triggers {
     pub const HOLD_END: &str = "hold_end";
     /// A slider moved: `inputs.value` (absolute) and/or `inputs.delta`.
     pub const ADJUST: &str = "adjust";
+    /// A hardware dial turned left (counter-clockwise): `inputs.ticks`, a whole number of 1 or more.
+    /// A `dial` action only; the dial's press arrives as [`PRESS`].
+    pub const LEFT: &str = "left";
+    /// A hardware dial turned right (clockwise): `inputs.ticks`, as for [`LEFT`].
+    pub const RIGHT: &str = "right";
 
-    pub const ALL: &[&str] = &[PRESS, HOLD_START, HOLD_END, ADJUST];
+    pub const ALL: &[&str] = &[PRESS, HOLD_START, HOLD_END, ADJUST, LEFT, RIGHT];
 }
 
 /// Values of [`HostMsg::Request`] `method`.
@@ -137,11 +142,11 @@ pub mod host_calls {
     /// `params`: `{}`. Answers [`AppState`](crate::AppState). Needs the `app_state` feature.
     pub const APP_STATE: &str = "app_state";
 
-    /// `params`: [`OpenDial`](crate::OpenDial). Open the dial, e.g. when the app a plugin watches
+    /// `params`: [`OpenOverlay`](crate::OpenOverlay). Open the overlay, e.g. when the app a plugin watches
     /// starts streaming. Answers `true` when it opened, `false` when it was already open. Refused
     /// for an unknown profile and when called more than once every few seconds. Needs the
-    /// `open_dial` feature.
-    pub const OPEN_DIAL: &str = "open_dial";
+    /// `open_overlay` feature.
+    pub const OPEN_OVERLAY: &str = "open_overlay";
 
     /// `params`: [`LinkRequest`](crate::companion::LinkRequest). Run an action in a companion; answers the
     /// companion's [`ActionResult`](crate::companion::ActionResult) (its `ok: false` included). The call itself
@@ -152,7 +157,7 @@ pub mod host_calls {
     /// [`Link`](crate::companion::Link). Needs `companion_hub`.
     pub const COMPANION_LINKS: &str = "companion_links";
 
-    pub const ALL: &[&str] = &[SEND_KEYS, NOTIFY, APP_STATE, OPEN_DIAL, COMPANION_REQUEST, COMPANION_LINKS];
+    pub const ALL: &[&str] = &[SEND_KEYS, NOTIFY, APP_STATE, OPEN_OVERLAY, COMPANION_REQUEST, COMPANION_LINKS];
 }
 
 pub mod companion;
@@ -489,11 +494,11 @@ pub struct ErrorReport {
 
 // ── Payloads (`event.payload`, `host_call.params` and answers) ────────────────
 
-/// Payload of the `dial_opened` event.
+/// Payload of the `overlay_opened` event.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
-pub struct DialOpened {
-    /// The profile the dial shows.
+pub struct OverlayOpened {
+    /// The profile the overlay shows.
     pub profile_id: String,
 }
 
@@ -508,11 +513,11 @@ pub struct Notify {
     pub level: Option<String>,
 }
 
-/// `params` of the `open_dial` host call.
+/// `params` of the `open_overlay` host call.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
-pub struct OpenDial {
-    /// The dial profile to show. Absent: the one the user's auto-open rules pick, as the dial
+pub struct OpenOverlay {
+    /// The overlay profile to show. Absent: the one the user's auto-open rules pick, as the overlay
     /// keybind does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile_id: Option<String>,
@@ -525,8 +530,8 @@ pub struct AppState {
     /// `windows`, `macos` or `linux`.
     pub os: String,
     pub host_version: String,
-    /// Whether the dial is on screen.
-    pub dial_open: bool,
+    /// Whether the overlay is on screen.
+    pub overlay_open: bool,
 }
 
 /// The pinned example frames (`fixtures/`), one JSON object per line:

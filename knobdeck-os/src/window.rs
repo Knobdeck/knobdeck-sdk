@@ -3,7 +3,7 @@
 //! - [`foreground`]: the window in front, whoever owns it (one OS query).
 //! - [`target`]: the window an action should act on: the frontmost normal window that belongs
 //!   neither to this process nor to the process set with [`exclude_pid`] (KnobDeck itself, so a
-//!   slider that keeps the dial focused still acts on the app under it).
+//!   slider that keeps the overlay focused still acts on the app under it).
 //! - [`list`]: normal windows, front to back, for switcher wheels.
 //! - [`focus`] / [`focus_app`]: bring a window or an app's frontmost window to the front.
 //! - [`watch`]: call back when the target window, its title or its state changes. Event-driven

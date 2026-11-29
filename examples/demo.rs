@@ -61,6 +61,15 @@ fn main() {
                 })
                 .on_press(|ctx| Ok(ctx.set_state(0))),
         )
+        // A slider with its derived dial: the dial's turns run the slider's `on_adjust` as +/- ticks.
+        .slider_and_dial(
+            Action::slider("level", "Level", 0.0, 100.0).initial("10").on_adjust(|ctx| {
+                let now: f64 = ctx.state.as_deref().and_then(|s| s.parse().ok()).unwrap_or(0.0);
+                ctx.fan_out(ctx.value.unwrap_or(now + ctx.delta.unwrap_or(0.0)).clamp(0.0, 100.0));
+                Ok(())
+            }),
+            |d| d.on_press(|ctx| Ok(ctx.fan_out(0))),
+        )
         .action(Action::dial("left-only", "Left Only Dial").initial("0").on_left(|ctx| Ok(ctx.set_state(ctx.ticks.unwrap_or(1)))))
         .action(
             // Targeted fan-out: sliders on the same device follow each other; the

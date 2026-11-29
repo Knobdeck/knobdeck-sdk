@@ -58,6 +58,7 @@ impl Kind {
 }
 
 /// Initial state of a placed instance.
+#[derive(Clone)]
 pub(crate) enum Initial {
     Static(String),
     Dynamic(Arc<dyn Fn(&InitialCtx) -> Option<String> + Send + Sync>),
@@ -71,6 +72,9 @@ impl Initial {
         }
     }
 }
+
+/// The id suffix of a slider's derived dial.
+pub(crate) const DIAL_SUFFIX: &str = "-dial";
 
 /// One action definition. Build with `Action::button/toggle/hold/slider/wheel`.
 pub struct Action {
@@ -168,6 +172,34 @@ impl Action {
     /// A dynamic contextual wheel of up to 16 buttons, built by `on_open`.
     pub fn wheel(id: &str, label: &str) -> Self {
         Self::new(id, label, Kind::Wheel)
+    }
+
+    /// The dial counterpart of a slider: same icon, title, inputs, unit, platforms and needs, with
+    /// the slider's `on_adjust` run for every turn (left is a negative `ctx.delta`, right a positive
+    /// one, in ticks; `ctx.value` is never set). Its id is `<slider id>-dial`. Fan-outs from the
+    /// handler reach the slider's instances (the handler sees the slider's action id), and the dial
+    /// instances' own state follows them, so `ctx.state` works as on the slider.
+    /// Use through [`Plugin::slider_and_dial`].
+    fn dial_twin(&self) -> Action {
+        assert!(self.kind == Kind::Slider, "KnobDeck SDK: only a slider has a dial twin (\"{}\")", self.id);
+        let mut d = Action::new(&format!("{}{DIAL_SUFFIX}", self.id), &format!("{} (dial)", self.label), Kind::Dial);
+        d.title = self.title.clone();
+        d.icon = self.icon.clone();
+        d.inputs = self.inputs.clone();
+        d.unit = self.unit.clone();
+        d.initial = self.initial.clone();
+        d.platforms = self.platforms.clone();
+        d.needs = self.needs.clone();
+        d.needs_budget = self.needs_budget;
+        // A slider's press (reset, mute…) is the dial's press; `Plugin::slider_and_dial` can replace it.
+        d.on_press = self.on_press.clone();
+        if let Some(adjust) = &self.on_adjust {
+            for (left, slot) in [(true, &mut d.on_left), (false, &mut d.on_right)] {
+                let adjust = adjust.clone();
+                *slot = handler(move |ctx| adjust(&ctx.as_slider_nudge(left)));
+            }
+        }
+        d
     }
 
     pub fn icon(mut self, icon: &str) -> Self {
@@ -408,6 +440,13 @@ impl Plugin {
 
     /// Register an action. Panics on duplicate ids or an invalid definition
     /// (this is author-time configuration, mirroring the JS SDK's throws).
+    /// Register a slider and its dial counterpart ([`Action::dial_twin`]): `slider_and_dial(slider,
+    /// |d| d.on_press(..))`. `dial` adjusts the derived dial (usually a press handler, e.g. mute).
+    pub fn slider_and_dial(self, slider: Action, dial: impl FnOnce(Action) -> Action) -> Self {
+        let d = dial(slider.dial_twin());
+        self.action(slider).action(d)
+    }
+
     pub fn action(mut self, a: Action) -> Self {
         assert!(!a.id.is_empty(), "KnobDeck SDK: action must have an id");
         assert!(!self.actions.contains_key(&a.id), "KnobDeck SDK: duplicate action id \"{}\"", a.id);

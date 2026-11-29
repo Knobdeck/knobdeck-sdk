@@ -190,7 +190,8 @@ impl Runtime {
                     let inputs = self.0.inputs_of.lock().unwrap();
                     for (iid, a) in self.0.action_of.lock().unwrap().iter() {
                         let hit = filter.map_or(true, |f| inputs.get(iid).is_some_and(|i| inputs_match(i, f)));
-                        if a == short && hit {
+                        // A slider's derived dial keeps the same state (`Action::dial_twin`).
+                        if (a == short || a.strip_suffix(crate::plugin::DIAL_SUFFIX) == Some(short)) && hit {
                             st.insert(iid.clone(), s.into());
                         }
                     }
@@ -199,7 +200,7 @@ impl Runtime {
         }
     }
 
-    fn full_id(&self, short: &str) -> String {
+    pub(crate) fn full_id(&self, short: &str) -> String {
         self.0.short_to_full.get(short).cloned().unwrap_or_else(|| short.into())
     }
 

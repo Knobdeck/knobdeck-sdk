@@ -93,7 +93,7 @@ impl Host {
                 return m;
             }
         }
-        panic!("never saw a matching {ty} message");
+        panic!("never saw a matching {ty} message; seen: {:?}", self.seen.borrow().iter().filter(|m| !m["action_id"].as_str().is_some_and(|a| a.contains("-ping-"))).collect::<Vec<_>>());
     }
 }
 
@@ -127,6 +127,30 @@ fn a_dial_gets_left_right_with_ticks_and_press() {
     invoke(&mut h, "e", "d2", &left_only, "right", json!({"ticks": 2}));
     invoke(&mut h, "f", "d2", &left_only, "left", json!({"ticks": 2}));
     assert_eq!(state(&mut h, "d2"), "2");
+}
+
+#[test]
+fn a_slider_and_its_dial_twin_share_state_and_the_adjust_handler() {
+    let dir = tempfile_dir("twin");
+    let mut h = Host::start(&dir);
+    h.expect("ready");
+    let slider = knobdeck_sdk::make_full_id("example-rust", "level");
+    let dial = knobdeck_sdk::make_full_id("example-rust", "level-dial");
+    h.send(json!({"type": "sync", "instances": [
+        {"instance_id": "s1", "action_id": slider, "inputs": {}},
+        {"instance_id": "d1", "action_id": dial, "inputs": {}}]}));
+    h.expect_where("state", |m| m["instance_id"] == "d1");
+    let invoke = |h: &mut Host, id: &str, trigger: &str, ticks: u32| {
+        h.send(json!({"type": "invoke", "id": id, "instance_id": "d1", "action_id": dial, "trigger": trigger, "inputs": {"ticks": ticks}}));
+    };
+    // Right turns add, left turns subtract; the fan-out reaches the slider, and the dial's own state follows.
+    invoke(&mut h, "a", "right", 5);
+    assert_eq!(h.expect_where("state", |m| m["action_id"] == slider.as_str())["state"], "15");
+    invoke(&mut h, "b", "left", 2);
+    assert_eq!(h.expect_where("state", |m| m["action_id"] == slider.as_str())["state"], "13");
+    // A press is the dial's own handler: its fan-out goes to the dial's action.
+    invoke(&mut h, "c", "press", 1);
+    assert_eq!(h.expect_where("state", |m| m["action_id"] == dial.as_str())["state"], "0");
 }
 
 #[test]

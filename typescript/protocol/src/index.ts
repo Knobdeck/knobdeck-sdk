@@ -37,7 +37,6 @@ export const EVENTS = ["focus_changed", "overlay_opened", "overlay_closed", "pro
 export type EventName = (typeof EVENTS)[number];
 
 /** Values of `invoke.trigger`. */
-/** `left` / `right`: a hardware dial turned, `inputs.ticks` (1 or more); a `dial` action's press is `press`. */
 export const TRIGGERS = ["press", "hold_start", "hold_end", "adjust", "left", "right"] as const;
 export type Trigger = (typeof TRIGGERS)[number];
 
@@ -102,12 +101,6 @@ export interface CompanionInfo {
   features?: string[];
   /** `Discovery::token`, when the companion could read the discovery file. */
   token?: string;
-}
-
-/** Payload of the `overlay_opened` event. */
-export interface OverlayOpened {
-  /** The profile the overlay shows. */
-  profile_id: string;
 }
 
 /** What the hub writes to `DISCOVERY_FILE`. */
@@ -266,6 +259,12 @@ export interface OpenOverlay {
    * keybind does.
    */
   profile_id?: string;
+}
+
+/** Payload of the `overlay_opened` event. */
+export interface OverlayOpened {
+  /** The profile the overlay shows. */
+  profile_id: string;
 }
 
 /** One plugin in `list_plugins`. */

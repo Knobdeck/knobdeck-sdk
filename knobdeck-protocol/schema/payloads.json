@@ -56,19 +56,6 @@
       ],
       "description": "The answer to the `app_state` host call."
     },
-    "OverlayOpened": {
-      "type": "object",
-      "properties": {
-        "profile_id": {
-          "type": "string",
-          "description": "The profile the overlay shows."
-        }
-      },
-      "required": [
-        "profile_id"
-      ],
-      "description": "Payload of the `overlay_opened` event."
-    },
     "Discovery": {
       "type": "object",
       "properties": {
@@ -313,6 +300,19 @@
         }
       },
       "description": "`params` of the `open_overlay` host call."
+    },
+    "OverlayOpened": {
+      "type": "object",
+      "properties": {
+        "profile_id": {
+          "type": "string",
+          "description": "The profile the overlay shows."
+        }
+      },
+      "required": [
+        "profile_id"
+      ],
+      "description": "Payload of the `overlay_opened` event."
     },
     "PluginSummary": {
       "type": "object",

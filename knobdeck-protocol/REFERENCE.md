@@ -12,7 +12,7 @@ Machine-readable forms: `schema/*.json` (JSON Schema for each direction of both 
 
 - **Features (`hello.features`):** `state_match`, `events`, `notify`, `app_state`, `open_overlay`, `companion_hub`, `state_value`, `signals`
 - **Events (`ready.subscribe`, `subscribe`, `event.event`):** `focus_changed`, `overlay_opened`, `overlay_closed`, `profiles_changed`, `companion_connected`, `companion_disconnected`, `companion_event`
-- **Triggers (`invoke.trigger`):** `press`, `hold_start`, `hold_end`, `adjust`
+- **Triggers (`invoke.trigger`):** `press`, `hold_start`, `hold_end`, `adjust`, `left`, `right`
 - **Request methods (`request.method`):** `query`, `wheel`
 - **Host calls (`host_call.method`):** `send_keys`, `notify`, `app_state`, `open_overlay`, `companion_request`, `companion_links`
 
@@ -586,14 +586,6 @@ The answer to the `app_state` host call.
 | `host_version` | `string` | yes |  |
 | `overlay_open` | `boolean` | yes | Whether the overlay is on screen. |
 
-### `OverlayOpened`
-
-Payload of the `overlay_opened` event.
-
-| Field | Type | Required | Meaning |
-|---|---|---|---|
-| `profile_id` | `string` | yes | The profile the overlay shows. |
-
 ### `Discovery`
 
 What the hub writes to `DISCOVERY_FILE`.
@@ -687,6 +679,14 @@ Payload of `companion_disconnected`.
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `profile_id` | `string` | no | The overlay profile to show. Absent: the one the user's auto-open rules pick, as the overlay keybind does. |
+
+### `OverlayOpened`
+
+Payload of the `overlay_opened` event.
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `profile_id` | `string` | yes | The profile the overlay shows. |
 
 ### `PluginSummary`
 

@@ -21,7 +21,7 @@ pub use image::{self, RgbaImage};
 /// The colours of a device's screen.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Look {
-    /// A key with nothing on it.
+    /// A key (or strip section) with nothing on it: pure black, like a screen that is off.
     pub empty: [u8; 4],
     /// A key with an action.
     pub key: [u8; 4],
@@ -38,7 +38,7 @@ pub struct Look {
 impl Look {
     pub const fn dark() -> Look {
         Look {
-            empty: [14, 15, 18, 255],
+            empty: [0, 0, 0, 255],
             key: [38, 41, 48, 255],
             text: [236, 238, 242, 255],
             accent: [64, 156, 255, 255],
@@ -54,6 +54,8 @@ pub struct KeyArt<'a> {
     /// Empty = no title.
     pub title: &'a str,
     pub icon: Option<&'a RgbaImage>,
+    /// The icon is a picture of its own (not a one-colour glyph): with no title it fills the whole key.
+    pub picture: bool,
     /// There is nothing on this key.
     pub empty: bool,
     pub error: bool,
@@ -66,6 +68,8 @@ pub struct KeyArt<'a> {
 pub struct DialArt<'a> {
     pub title: &'a str,
     pub icon: Option<&'a RgbaImage>,
+    /// The icon is a picture of its own: it is not re-inked.
+    pub picture: bool,
     /// A value 0..=1 shown as a bar (a volume), when the action has one.
     pub value: Option<f32>,
     /// The layout's position: `(index, count)`, shown as dots when there are several items.
@@ -127,6 +131,28 @@ fn draw_icon(img: &mut RgbaImage, icon: &RgbaImage, x: i64, y: i64, w: u32, h: u
     }
 }
 
+/// Draw `icon` over the whole `w x h` box at (`x`, `y`): scaled to cover it, centred, the overflow cut.
+fn draw_icon_cover(img: &mut RgbaImage, icon: &RgbaImage, x: i64, y: i64, w: u32, h: u32) {
+    if icon.width() == 0 || icon.height() == 0 || w == 0 || h == 0 {
+        return;
+    }
+    let scale = (w as f32 / icon.width() as f32).max(h as f32 / icon.height() as f32);
+    let (tw, th) = (((icon.width() as f32 * scale).round() as u32).max(w), ((icon.height() as f32 * scale).round() as u32).max(h));
+    let big = imageops::resize(icon, tw, th, imageops::FilterType::Triangle);
+    let (cx, cy) = ((tw - w) / 2, (th - h) / 2);
+    for sy in 0..h {
+        for sx in 0..w {
+            let (dx, dy) = (x + i64::from(sx), y + i64::from(sy));
+            if dx < 0 || dy < 0 || dx >= i64::from(img.width()) || dy >= i64::from(img.height()) {
+                continue;
+            }
+            let p = *big.get_pixel(cx + sx, cy + sy);
+            let d = *img.get_pixel(dx as u32, dy as u32);
+            img.put_pixel(dx as u32, dy as u32, over(d, p, 1.0));
+        }
+    }
+}
+
 /// The width of `text` at `size` px.
 pub fn text_width(font: &FontRef<'_>, size: f32, text: &str) -> f32 {
     let f = font.as_scaled(PxScale::from(size));
@@ -180,19 +206,32 @@ pub fn render_key(art: &KeyArt<'_>, size: u32, look: &Look, font: Option<&FontRe
         return img;
     }
     let s = size as f32;
-    let margin = (s * 0.04).round() as i64;
+    // The key's colour fills the whole image: the screen is the key, there is no card inside it.
     let body = if art.error { look.error } else if art.active { look.accent } else { look.key };
-    round_rect(&mut img, margin, margin, size - 2 * margin as u32, size - 2 * margin as u32, s * 0.14, body);
+    fill(&mut img, 0, 0, size, size, body);
     let has_title = font.is_some() && !art.title.is_empty();
-    let pad = (s * 0.14).round() as i64;
-    let title_h = if has_title { (s * 0.2).round() as i64 } else { 0 };
-    if let Some(icon) = art.icon {
-        let box_h = size as i64 - 2 * pad - title_h;
-        draw_icon(&mut img, &inked(icon, look.text), pad, pad, (size as i64 - 2 * pad).max(1) as u32, box_h.max(1) as u32);
-    }
-    if let (true, Some(font)) = (has_title, font) {
-        let fs = s * 0.15;
-        centred_text(&mut img, font, fs, art.title, s / 2.0, s - pad as f32 - fs * 1.1, s - 2.0 * pad as f32, look.text);
+    match (art.icon, has_title, font) {
+        // A picture with no title fills the key, as the editor's tile does.
+        (Some(icon), false, _) if art.picture => draw_icon_cover(&mut img, icon, 0, 0, size, size),
+        (Some(icon), false, _) => {
+            let b = (s * 0.65).round() as u32;
+            let at = i64::from((size - b) / 2);
+            draw_icon(&mut img, &inked(icon, look.text), at, at, b, b);
+        }
+        // Icon over title, the pair centred.
+        (icon, true, Some(font)) => {
+            let fs = s * 0.19;
+            let ib = if icon.is_some() { (s * 0.48).round() as u32 } else { 0 };
+            let block = ib as f32 + fs * 1.25;
+            let y0 = (s - block) / 2.0;
+            if let Some(icon) = icon {
+                let at = i64::from((size - ib) / 2);
+                let icon = if art.picture { icon.clone() } else { inked(icon, look.text) };
+                draw_icon(&mut img, &icon, at, y0.round() as i64, ib, ib);
+            }
+            centred_text(&mut img, font, fs, art.title, s / 2.0, y0 + ib as f32 + fs * 0.1, s - 0.16 * s, look.text);
+        }
+        _ => {}
     }
     img
 }
@@ -223,8 +262,10 @@ fn inked(icon: &RgbaImage, ink: [u8; 4]) -> RgbaImage {
 pub fn render_dial(art: &DialArt<'_>, w: u32, h: u32, look: &Look, font: Option<&FontRef<'_>>) -> RgbaImage {
     let mut img = ImageBuffer::from_pixel(w, h, px(look.empty));
     let (wf, hf) = (w as f32, h as f32);
-    let m = 2i64;
-    round_rect(&mut img, m, m, w.saturating_sub(2 * m as u32), h.saturating_sub(2 * m as u32), hf * 0.12, if art.error { look.error } else { look.key });
+    // No card: the section is the screen, black where nothing is drawn.
+    if art.error {
+        fill(&mut img, 0, 0, w, h, look.error);
+    }
     let pad = (hf * 0.1).round();
     let has_title = font.is_some() && !art.title.is_empty();
     let dots = art.position.filter(|(_, n)| *n > 1);
@@ -263,12 +304,12 @@ pub fn render_dial(art: &DialArt<'_>, w: u32, h: u32, look: &Look, font: Option<
             let icon_h = (avail - fs * 1.25).max(1.0).min(hf * 0.5);
             let block = icon_h + fs * 1.25;
             let y0 = top + (avail - block) / 2.0;
-            draw_icon(&mut img, &inked(icon, look.text), ((wf - icon_h) / 2.0) as i64, y0 as i64, icon_h as u32, icon_h as u32);
+            draw_icon(&mut img, &if art.picture { icon.clone() } else { inked(icon, look.text) }, ((wf - icon_h) / 2.0) as i64, y0 as i64, icon_h as u32, icon_h as u32);
             centred_text(&mut img, font, fs, art.title, wf / 2.0, y0 + icon_h + fs * 0.2, max_w, look.text);
         }
         (Some(icon), false, _) => {
             let s = avail.min(hf * 0.6);
-            draw_icon(&mut img, &inked(icon, look.text), ((wf - s) / 2.0) as i64, (top + (avail - s) / 2.0) as i64, s as u32, s as u32);
+            draw_icon(&mut img, &if art.picture { icon.clone() } else { inked(icon, look.text) }, ((wf - s) / 2.0) as i64, (top + (avail - s) / 2.0) as i64, s as u32, s as u32);
         }
         (None, true, Some(font)) => {
             let fs = (hf * 0.26).min(avail * 0.6);
@@ -312,15 +353,39 @@ mod tests {
     }
 
     #[test]
-    fn an_empty_key_is_the_empty_colour_and_a_key_has_a_rounded_body() {
+    fn an_empty_key_is_black_and_a_key_is_its_colour_edge_to_edge() {
         let look = Look::dark();
         let empty = render_key(&KeyArt { empty: true, ..Default::default() }, 120, &look, None);
-        assert_eq!(at(&empty, 60, 60), look.empty);
+        assert_eq!(at(&empty, 60, 60), [0, 0, 0, 255], "pure black, like a screen that is off");
+        assert_eq!(at(&empty, 0, 0), [0, 0, 0, 255]);
         let key = render_key(&KeyArt::default(), 120, &look, None);
-        assert_eq!(at(&key, 60, 60), look.key);
-        assert_eq!(at(&key, 0, 0), look.empty, "outside the body");
-        assert_eq!(at(&key, 5, 5), look.empty, "a rounded corner");
+        for (x, y) in [(0, 0), (119, 0), (0, 119), (119, 119), (60, 60)] {
+            assert_eq!(at(&key, x, y), look.key, "no card inset, no rounded corner: ({x}, {y})");
+        }
         assert_eq!((key.width(), key.height()), (120, 120));
+    }
+
+    #[test]
+    fn a_picture_without_a_title_fills_the_key_and_a_glyph_is_65_percent_centred() {
+        let look = Look::dark();
+        let mut pic = square([200, 10, 10, 255]);
+        pic.put_pixel(0, 0, Rgba([0, 0, 255, 255]));
+        let img = render_key(&KeyArt { icon: Some(&pic), picture: true, ..Default::default() }, 120, &look, None);
+        assert_ne!(at(&img, 2, 2), look.key, "the picture reaches the key's corner");
+        assert_eq!(at(&img, 118, 118), [200, 10, 10, 255]);
+        // A one-colour glyph is 65 % of the key (78 px): its edge is 21 px in, and it is inked.
+        let glyph = square([5, 5, 5, 255]);
+        let img = render_key(&KeyArt { icon: Some(&glyph), ..Default::default() }, 120, &look, None);
+        assert_eq!(at(&img, 10, 60), look.key, "outside the glyph's box");
+        assert_eq!(at(&img, 30, 60), look.text, "inside it, in the text colour");
+    }
+
+    #[test]
+    fn a_dial_section_is_black_where_nothing_is_drawn() {
+        let look = Look::dark();
+        let img = render_dial(&DialArt::default(), 200, 100, &look, None);
+        assert_eq!(at(&img, 0, 0), [0, 0, 0, 255]);
+        assert_eq!(at(&img, 100, 50), [0, 0, 0, 255]);
     }
 
     #[test]

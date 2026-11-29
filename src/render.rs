@@ -77,6 +77,22 @@ pub struct DialArt<'a> {
     pub error: bool,
 }
 
+/// One action on a carousel (a wheel or a trigger): its own icon and title.
+#[derive(Default, Clone)]
+pub struct CarouselItem<'a> {
+    pub title: &'a str,
+    pub icon: Option<&'a RgbaImage>,
+    /// The icon is a picture of its own: it is not re-inked.
+    pub picture: bool,
+}
+
+/// An item and where it is: `offset` 0 is the middle, -1 one place to the left, 1 one to the right
+/// (fractions while it slides).
+pub struct Placed<'a> {
+    pub offset: f32,
+    pub item: CarouselItem<'a>,
+}
+
 fn px(c: [u8; 4]) -> Rgba<u8> {
     Rgba(c)
 }
@@ -342,6 +358,52 @@ pub fn render_dial_on(art: &DialArt<'_>, w: u32, h: u32, look: &Look, font: Opti
     img
 }
 
+/// `icon` with its opacity scaled by `k` (0..=1).
+fn faded(icon: &RgbaImage, k: f32) -> RgbaImage {
+    let mut out = icon.clone();
+    for p in out.pixels_mut() {
+        p[3] = (f32::from(p[3]) * k.clamp(0.0, 1.0)).round() as u8;
+    }
+    out
+}
+
+/// A wheel's or a trigger's display section, `w x h` px: its actions in a row, the one a press runs
+/// in the middle and bigger, the others smaller and dimmer on each side (they slide when `offset`s
+/// move). Each action shows its own icon; the middle one its title too.
+pub fn render_carousel_on(items: &[Placed<'_>], w: u32, h: u32, look: &Look, font: Option<&FontRef<'_>>, base: Option<&RgbaImage>) -> RgbaImage {
+    let mut img = start(w, h, look.empty, base);
+    let (wf, hf) = (w as f32, h as f32);
+    let spacing = wf * 0.31;
+    let big = hf * 0.5;
+    let y_mid = hf * 0.40;
+    // Far ones first, so the middle one is on top.
+    let mut order: Vec<&Placed<'_>> = items.iter().collect();
+    order.sort_by(|a, b| b.offset.abs().total_cmp(&a.offset.abs()));
+    for p in order {
+        let d = p.offset.abs();
+        let scale = 1.0 - 0.45 * d.min(1.0);
+        let alpha = if d <= 1.0 { 1.0 - 0.45 * d } else { 0.55 * (2.0 - d).max(0.0) };
+        if alpha <= 0.01 {
+            continue;
+        }
+        let cx = wf / 2.0 + p.offset * spacing;
+        let size = (big * scale).round().max(1.0);
+        if let Some(icon) = p.item.icon {
+            let icon = if p.item.picture { icon.clone() } else { inked(icon, look.text) };
+            draw_icon(&mut img, &faded(&icon, alpha), (cx - size / 2.0).round() as i64, (y_mid - size / 2.0).round() as i64, size as u32, size as u32);
+        }
+        // The title of the one in the middle (fading out as it leaves it).
+        let tk = (1.0 - 2.0 * d).max(0.0);
+        if let (Some(font), true, true) = (font, tk > 0.0, !p.item.title.is_empty()) {
+            let fs = hf * 0.16;
+            let mut c = look.text;
+            c[3] = (255.0 * tk).round() as u8;
+            centred_text(&mut img, font, fs, p.item.title, cx, y_mid + big / 2.0 + hf * 0.05, wf * 0.46, c);
+        }
+    }
+    img
+}
+
 /// JPEG bytes of `img` (alpha dropped), `quality` 1..=100.
 pub fn encode_jpeg(img: &RgbaImage, quality: u8) -> Result<Vec<u8>, String> {
     let rgb = image::DynamicImage::ImageRgba8(img.clone()).to_rgb8();
@@ -415,6 +477,33 @@ mod tests {
         assert_eq!(at(&img, 60, 60), look.text);
         let dial = render_dial_on(&DialArt::default(), 200, 100, &look, None, Some(&imageops::resize(&bg, 200, 100, imageops::FilterType::Nearest)));
         assert_eq!(at(&dial, 100, 50), [10, 80, 200, 255]);
+    }
+
+    #[test]
+    fn a_carousel_shows_the_middle_action_bigger_and_the_others_smaller_and_dimmer_each_with_its_icon() {
+        let look = Look::dark();
+        let pic = |c: [u8; 4]| {
+            let mut i = square(c);
+            i.put_pixel(0, 0, Rgba([0, 0, 0, 255])); // two colours: a picture, not a glyph
+            i
+        };
+        let (l, m, r) = (pic([200, 0, 0, 255]), pic([0, 200, 0, 255]), pic([0, 0, 200, 255]));
+        fn item(i: &RgbaImage) -> CarouselItem<'_> {
+            CarouselItem { title: "", icon: Some(i), picture: true }
+        }
+        let placed = [Placed { offset: -1.0, item: item(&l) }, Placed { offset: 0.0, item: item(&m) }, Placed { offset: 1.0, item: item(&r) }];
+        let img = render_carousel_on(&placed, 200, 100, &look, None, None);
+        // Each action has its own icon, at its own place.
+        assert!(at(&img, 100, 40)[1] > 150, "the middle one is green");
+        assert!(at(&img, 38, 40)[0] > 60 && at(&img, 38, 40)[0] < 200, "the left one is red, dimmed");
+        assert!(at(&img, 162, 40)[2] > 60 && at(&img, 162, 40)[2] < 200, "the right one is blue, dimmed");
+        // The middle one is bigger: 22 px from its centre is still inside it, but not inside a side one.
+        assert!(at(&img, 122, 40)[1] > 150);
+        assert_eq!(at(&img, 38 + 22, 40), [0, 0, 0, 255], "a side icon is smaller than that");
+        // Sliding half a place right moves the middle one halfway to the left slot.
+        let slid = [Placed { offset: -1.5, item: item(&l) }, Placed { offset: -0.5, item: item(&m) }, Placed { offset: 0.5, item: item(&r) }];
+        let img = render_carousel_on(&slid, 200, 100, &look, None, None);
+        assert!(at(&img, 69, 40)[1] > 60, "green is between the middle and the left slot");
     }
 
     #[test]

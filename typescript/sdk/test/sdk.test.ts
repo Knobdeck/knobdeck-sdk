@@ -15,6 +15,7 @@ test("codegen validates like the Rust SDK", () => {
   assert.throws(() => p(Action.toggle("t", "T")), /non-empty "states"/);
   assert.throws(() => p(Action.hold("h", "H").released("r", "i")), /both "released" and "held"/);
   assert.throws(() => p(Action.slider("s", "S", 0, 1).step(0)), /positive number/);
+  assert.throws(() => p(Action.dial("d", "D")), /needs onLeft, onRight or onPress/);
   assert.throws(() => new Plugin({ id: "x", name: "X" }).action(Action.button("a", "A")).action(Action.button("a", "B")), /duplicate/);
 });
 
@@ -27,4 +28,11 @@ test("platforms are inherited by actions", () => {
   assert.deepEqual((out.actions.actions[0] as any).platforms, ["macos"]);
   assert.deepEqual((out.actions.actions[1] as any).platforms, ["windows"]);
   assert.deepEqual(out.manifest.runtime, { language: "node", entry: "p.ts" });
+});
+
+test("a dial is declared as type dial and takes no states", () => {
+  const out = new Plugin({ id: "x", name: "X" })
+    .action(Action.dial("d", "D").onLeft(() => {}).onRight(() => {}))
+    .codegen("p.ts");
+  assert.equal((out.actions.actions[0] as any).type, "dial");
 });

@@ -37,7 +37,8 @@ export const EVENTS = ["focus_changed", "overlay_opened", "overlay_closed", "pro
 export type EventName = (typeof EVENTS)[number];
 
 /** Values of `invoke.trigger`. */
-export const TRIGGERS = ["press", "hold_start", "hold_end", "adjust"] as const;
+/** `left` / `right`: a hardware dial turned, `inputs.ticks` (1 or more); a `dial` action's press is `press`. */
+export const TRIGGERS = ["press", "hold_start", "hold_end", "adjust", "left", "right"] as const;
 export type Trigger = (typeof TRIGGERS)[number];
 
 /** Values of `request.method`. */

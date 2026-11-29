@@ -62,6 +62,8 @@ pub struct Ctx {
     pub value: Option<f64>,
     /// Slider relative nudge, when driven by a +/- stepper.
     pub delta: Option<f64>,
+    /// Dial: how many ticks it turned (1 or more), on `left` / `right`. Which way is `trigger`.
+    pub ticks: Option<u32>,
     pub(crate) rt: Runtime,
     pub(crate) context: std::sync::Arc<crate::context::Context>,
 }

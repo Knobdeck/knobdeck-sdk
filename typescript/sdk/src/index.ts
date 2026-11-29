@@ -29,7 +29,7 @@ export function makeFullId(pluginId: string, actionId: string): string {
 /** Throw from a handler (or `return ctx.fail(msg)`) to report an error and stop. */
 export class Fail extends Error {}
 
-type Kind = "button" | "toggle" | "hold" | "slider";
+type Kind = "button" | "toggle" | "hold" | "slider" | "dial";
 /** `value`: what the tile title shows where the user put `{0}` / `%0%` (a host without the
  * `state_value` feature gets it as `label`). */
 type Visual = { state?: string; label?: string; icon?: string | null; value?: string };
@@ -71,6 +71,8 @@ export class ActionDef {
   _platforms: string[] = [];
   _onPress?: Handler;
   _onAdjust?: Handler;
+  _onLeft?: Handler;
+  _onRight?: Handler;
   _onHoldStart?: Handler;
   _onHoldEnd?: Handler;
 
@@ -91,6 +93,10 @@ export class ActionDef {
   platforms(list: string[]): this { this._platforms = list; return this; }
   onPress(f: Handler): this { this._onPress = f; return this; }
   onAdjust(f: Handler): this { this._onAdjust = f; return this; }
+  /** Dial turned left; `ctx.ticks` is how far. */
+  onLeft(f: Handler): this { this._onLeft = f; return this; }
+  /** Dial turned right; `ctx.ticks` is how far. */
+  onRight(f: Handler): this { this._onRight = f; return this; }
   onHoldStart(f: Handler): this { this._onHoldStart = f; return this; }
   onHoldEnd(f: Handler): this { this._onHoldEnd = f; return this; }
 }
@@ -99,6 +105,8 @@ export const Action = {
   button: (id: string, label: string) => new ActionDef(id, label, "button"),
   toggle: (id: string, label: string) => new ActionDef(id, label, "toggle"),
   hold: (id: string, label: string) => new ActionDef(id, label, "hold"),
+  /** A hardware dial: `onLeft`, `onRight` and `onPress` (one is needed). A host that stacks dials keeps the press. */
+  dial: (id: string, label: string) => new ActionDef(id, label, "dial"),
   slider: (id: string, label: string, min: number, max: number) => {
     const a = new ActionDef(id, label, "slider");
     a._min = min;
@@ -282,9 +290,11 @@ export class Ctx {
   /** A slider's absolute value / change, on `adjust`. */
   readonly value: number | undefined;
   readonly delta: number | undefined;
+  /** A dial's turn, on `left` / `right`: how many ticks (1 or more). */
+  readonly ticks: number | undefined;
   readonly rt: Runtime;
 
-  constructor(rt: Runtime, instanceId: string, actionId: string, trigger: string, inputs: Record<string, unknown>, adjust: boolean) {
+  constructor(rt: Runtime, instanceId: string, actionId: string, trigger: string, inputs: Record<string, unknown>, adjust: boolean, turn = false) {
     this.rt = rt;
     this.instanceId = instanceId;
     this.actionId = actionId;
@@ -294,6 +304,7 @@ export class Ctx {
     const num = (v: unknown) => (typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" && !isNaN(Number(v)) ? Number(v) : undefined);
     this.value = adjust ? num(inputs.value) : undefined;
     this.delta = adjust ? num(inputs.delta) : undefined;
+    this.ticks = turn ? Math.max(1, Math.floor(num(inputs.ticks) ?? 1)) : undefined;
   }
   log(msg: string): void { log(msg); }
   setState(v: string | number): void { this.rt.setState(this.instanceId, v); }
@@ -364,6 +375,7 @@ export class Plugin {
     const actions = [...this.#actions.values()].map((a) => {
       if (a.kind === "toggle" && a._states.length === 0) throw new Error(`Toggle action "${a.id}" must declare a non-empty "states" list`);
       if (a.kind === "hold" && (!a._released || !a._held)) throw new Error(`Hold action "${a.id}" must declare both "released" and "held"`);
+      if (a.kind === "dial" && !a._onLeft && !a._onRight && !a._onPress) throw new Error(`Dial action "${a.id}" needs onLeft, onRight or onPress`);
       if (a.kind === "slider" && a._step !== undefined && a._step <= 0) throw new Error(`Slider action "${a.id}" "step" must be a positive number`);
       const e: Record<string, unknown> = { id: makeFullId(m.id, a.id), label: a.label, type: a.kind };
       if (a._icon) e.icon = a._icon;
@@ -515,9 +527,13 @@ export class Plugin {
     const a = this.#actions.get(short);
     if (!a) return log(`unknown action: ${short}`);
     const adjust = a.kind === "slider" && msg.trigger === "adjust";
-    const ctx = new Ctx(rt, msg.instance_id, short, msg.trigger, (msg.inputs ?? {}) as Record<string, unknown>, adjust);
+    const turn = a.kind === "dial" && (msg.trigger === "left" || msg.trigger === "right");
+    // A turn with no handler for that way does nothing (it must not fall through to onPress).
+    if (turn && !(msg.trigger === "left" ? a._onLeft : a._onRight)) return;
+    const ctx = new Ctx(rt, msg.instance_id, short, msg.trigger, (msg.inputs ?? {}) as Record<string, unknown>, adjust, turn);
     const h =
       (adjust && a._onAdjust) ||
+      (turn && (msg.trigger === "left" ? a._onLeft : a._onRight)) ||
       (msg.trigger === "hold_start" && a._onHoldStart) ||
       (msg.trigger === "hold_end" && a._onHoldEnd) ||
       a._onPress;

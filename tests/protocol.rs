@@ -98,6 +98,38 @@ impl Host {
 }
 
 #[test]
+fn a_dial_gets_left_right_with_ticks_and_press() {
+    let dir = tempfile_dir("dial");
+    let mut h = Host::start(&dir);
+    h.expect("ready");
+    let counter = knobdeck_sdk::make_full_id("example-rust", "counter");
+    let left_only = knobdeck_sdk::make_full_id("example-rust", "left-only");
+    h.send(json!({"type": "sync", "instances": [
+        {"instance_id": "d1", "action_id": counter, "inputs": {}},
+        {"instance_id": "d2", "action_id": left_only, "inputs": {}}]}));
+    h.expect_where("state", |m| m["instance_id"] == "d1");
+    let invoke = |h: &mut Host, id: &str, inst: &str, action: &str, trigger: &str, inputs: Value| {
+        h.send(json!({"type": "invoke", "id": id, "instance_id": inst, "action_id": action, "trigger": trigger, "inputs": inputs}));
+    };
+    let state = |h: &mut Host, inst: &str| h.expect_where("state", |m| m["instance_id"] == inst)["state"].as_str().unwrap().to_owned();
+
+    invoke(&mut h, "a", "d1", &counter, "right", json!({"ticks": 3}));
+    assert_eq!(state(&mut h, "d1"), "3");
+    invoke(&mut h, "b", "d1", &counter, "left", json!({"ticks": 1}));
+    assert_eq!(state(&mut h, "d1"), "2");
+    // No `ticks` is one tick.
+    invoke(&mut h, "c", "d1", &counter, "right", json!({}));
+    assert_eq!(state(&mut h, "d1"), "3");
+    invoke(&mut h, "d", "d1", &counter, "press", json!({}));
+    assert_eq!(state(&mut h, "d1"), "0");
+
+    // A turn with no handler for that way does nothing; it must not run `on_press` or the other way.
+    invoke(&mut h, "e", "d2", &left_only, "right", json!({"ticks": 2}));
+    invoke(&mut h, "f", "d2", &left_only, "left", json!({"ticks": 2}));
+    assert_eq!(state(&mut h, "d2"), "2");
+}
+
+#[test]
 fn hello_ready_sync_invoke_request_shutdown() {
     let dir = tempfile_dir("proto");
     let mut h = Host::start(&dir);

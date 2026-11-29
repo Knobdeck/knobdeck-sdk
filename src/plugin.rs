@@ -39,6 +39,9 @@ pub enum Kind {
     Hold,
     Slider,
     Wheel,
+    /// A hardware dial: `on_left` / `on_right` (signed ticks arrive as a count) and `on_press`.
+    /// Only a dial slot of a profile type that supports dials can hold one, never a key.
+    Dial,
 }
 
 impl Kind {
@@ -49,6 +52,7 @@ impl Kind {
             Kind::Hold => "hold",
             Kind::Slider => "slider",
             Kind::Wheel => "wheel",
+            Kind::Dial => "dial",
         }
     }
 }
@@ -90,6 +94,8 @@ pub struct Action {
     pub(crate) on_hold_start: Option<Handler>,
     pub(crate) on_hold_end: Option<Handler>,
     pub(crate) on_adjust: Option<Handler>,
+    pub(crate) on_left: Option<Handler>,
+    pub(crate) on_right: Option<Handler>,
     pub(crate) on_child_press: Option<Handler>,
     pub(crate) on_open: Option<OpenFn>,
     pub(crate) live: Option<(Duration, LiveFn)>,
@@ -124,6 +130,8 @@ impl Action {
             on_hold_start: None,
             on_hold_end: None,
             on_adjust: None,
+            on_left: None,
+            on_right: None,
             on_child_press: None,
             on_open: None,
             live: None,
@@ -150,6 +158,12 @@ impl Action {
         a.min = min;
         a.max = max;
         a
+    }
+    /// A hardware dial: turn left (`on_left`), turn right (`on_right`) and press (`on_press`); each
+    /// handler is optional but one is needed. `ctx.ticks()` is how far it turned. A host can
+    /// stack dials on one physical dial; then it keeps the press for itself and the plugin only gets turns.
+    pub fn dial(id: &str, label: &str) -> Self {
+        Self::new(id, label, Kind::Dial)
     }
     /// A dynamic contextual wheel of up to 16 buttons, built by `on_open`.
     pub fn wheel(id: &str, label: &str) -> Self {
@@ -226,6 +240,16 @@ impl Action {
     /// Slider drag/nudge: check `ctx.value` first, else `ctx.delta`.
     pub fn on_adjust(mut self, f: impl Fn(&Ctx) -> Result + Send + Sync + 'static) -> Self {
         self.on_adjust = handler(f);
+        self
+    }
+    /// Dial turned left (counter-clockwise); `ctx.ticks` is how many ticks.
+    pub fn on_left(mut self, f: impl Fn(&Ctx) -> Result + Send + Sync + 'static) -> Self {
+        self.on_left = handler(f);
+        self
+    }
+    /// Dial turned right (clockwise); `ctx.ticks` is how many ticks.
+    pub fn on_right(mut self, f: impl Fn(&Ctx) -> Result + Send + Sync + 'static) -> Self {
+        self.on_right = handler(f);
         self
     }
     /// Wheel: build the slices (`{ id, label?, icon? }`, max 16) on every open.
@@ -402,6 +426,18 @@ impl Plugin {
                 assert!(
                     a.states.is_empty() && a.released.is_none() && a.held.is_none(),
                     "KnobDeck SDK: slider action \"{}\" cannot declare states/released/held",
+                    a.id
+                );
+            }
+            Kind::Dial => {
+                assert!(
+                    a.on_left.is_some() || a.on_right.is_some() || a.on_press.is_some(),
+                    "KnobDeck SDK: dial action \"{}\" needs on_left, on_right or on_press",
+                    a.id
+                );
+                assert!(
+                    a.states.is_empty() && a.released.is_none() && a.held.is_none(),
+                    "KnobDeck SDK: dial action \"{}\" cannot declare states/released/held",
                     a.id
                 );
             }

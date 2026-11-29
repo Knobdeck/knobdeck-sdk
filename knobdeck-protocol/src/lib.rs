@@ -112,8 +112,13 @@ pub mod triggers {
     pub const HOLD_END: &str = "hold_end";
     /// A slider moved: `inputs.value` (absolute) and/or `inputs.delta`.
     pub const ADJUST: &str = "adjust";
+    /// A hardware dial turned left (counter-clockwise): `inputs.ticks`, a whole number of 1 or more.
+    /// A `dial` action only; the dial's press arrives as [`PRESS`].
+    pub const LEFT: &str = "left";
+    /// A hardware dial turned right (clockwise): `inputs.ticks`, as for [`LEFT`].
+    pub const RIGHT: &str = "right";
 
-    pub const ALL: &[&str] = &[PRESS, HOLD_START, HOLD_END, ADJUST];
+    pub const ALL: &[&str] = &[PRESS, HOLD_START, HOLD_END, ADJUST, LEFT, RIGHT];
 }
 
 /// Values of [`HostMsg::Request`] `method`.

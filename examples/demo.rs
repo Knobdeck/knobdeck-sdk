@@ -45,6 +45,24 @@ fn main() {
             }),
         )
         .action(
+            // A hardware dial: turns count up and down by their ticks, a press resets. No right
+            // handler on `dial-left-only`, to check that a turn without a handler does nothing.
+            Action::dial("counter", "Counter Dial")
+                .initial("0")
+                .on_left(|ctx| {
+                    let n: i64 = ctx.state.as_deref().and_then(|s| s.parse().ok()).unwrap_or(0);
+                    ctx.set_state(n - ctx.ticks.unwrap_or(1) as i64);
+                    Ok(())
+                })
+                .on_right(|ctx| {
+                    let n: i64 = ctx.state.as_deref().and_then(|s| s.parse().ok()).unwrap_or(0);
+                    ctx.set_state(n + ctx.ticks.unwrap_or(1) as i64);
+                    Ok(())
+                })
+                .on_press(|ctx| Ok(ctx.set_state(0))),
+        )
+        .action(Action::dial("left-only", "Left Only Dial").initial("0").on_left(|ctx| Ok(ctx.set_state(ctx.ticks.unwrap_or(1)))))
+        .action(
             // Targeted fan-out: sliders on the same device follow each other; the
             // step size is a per-instance setting, so it doesn't decide who syncs.
             Action::slider("device-volume", "Device Volume", 0.0, 100.0)

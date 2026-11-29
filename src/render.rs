@@ -201,7 +201,21 @@ fn centred_text(img: &mut RgbaImage, font: &FontRef<'_>, size: f32, text: &str, 
 
 /// One key, `size × size` px.
 pub fn render_key(art: &KeyArt<'_>, size: u32, look: &Look, font: Option<&FontRef<'_>>) -> RgbaImage {
-    let mut img = ImageBuffer::from_pixel(size, size, px(look.empty));
+    render_key_on(art, size, look, font, None)
+}
+
+/// A start for a drawing: the background behind it when it has one (same size), else black.
+fn start(w: u32, h: u32, empty: [u8; 4], base: Option<&RgbaImage>) -> RgbaImage {
+    match base {
+        Some(b) if b.width() == w && b.height() == h => b.clone(),
+        _ => ImageBuffer::from_pixel(w, h, px(empty)),
+    }
+}
+
+/// [`render_key`] drawn over `base` (the device's background behind this key, `size x size`): an
+/// empty key is the background itself, an action's icon sits on it with no plate of its own.
+pub fn render_key_on(art: &KeyArt<'_>, size: u32, look: &Look, font: Option<&FontRef<'_>>, base: Option<&RgbaImage>) -> RgbaImage {
+    let mut img = start(size, size, look.empty, base);
     if art.empty {
         return img;
     }
@@ -263,7 +277,12 @@ fn inked(icon: &RgbaImage, ink: [u8; 4]) -> RgbaImage {
 /// and at the bottom the value bar (when the action has one) and the layout's position dots. With
 /// no icon the title is bigger and takes the middle.
 pub fn render_dial(art: &DialArt<'_>, w: u32, h: u32, look: &Look, font: Option<&FontRef<'_>>) -> RgbaImage {
-    let mut img = ImageBuffer::from_pixel(w, h, px(look.empty));
+    render_dial_on(art, w, h, look, font, None)
+}
+
+/// [`render_dial`] drawn over `base` (the background behind this section, `w x h`).
+pub fn render_dial_on(art: &DialArt<'_>, w: u32, h: u32, look: &Look, font: Option<&FontRef<'_>>, base: Option<&RgbaImage>) -> RgbaImage {
+    let mut img = start(w, h, look.empty, base);
     let (wf, hf) = (w as f32, h as f32);
     // No card: the section is the screen, black where nothing is drawn.
     if art.error {
@@ -381,6 +400,21 @@ mod tests {
         let img = render_key(&KeyArt { icon: Some(&glyph), ..Default::default() }, 120, &look, None);
         assert_eq!(at(&img, 10, 60), [0, 0, 0, 255], "outside the glyph's box: black, no plate");
         assert_eq!(at(&img, 30, 60), look.text, "inside it, in the text colour");
+    }
+
+    #[test]
+    fn drawn_over_a_background_an_empty_key_is_the_background_and_an_icon_has_no_plate() {
+        let look = Look::dark();
+        let bg = square([10, 80, 200, 255]);
+        let bg = imageops::resize(&bg, 120, 120, imageops::FilterType::Nearest);
+        let empty = render_key_on(&KeyArt { empty: true, ..Default::default() }, 120, &look, None, Some(&bg));
+        assert_eq!(empty.as_raw(), bg.as_raw());
+        let glyph = square([5, 5, 5, 255]);
+        let img = render_key_on(&KeyArt { icon: Some(&glyph), ..Default::default() }, 120, &look, None, Some(&bg));
+        assert_eq!(at(&img, 10, 60), [10, 80, 200, 255], "the background shows around the icon");
+        assert_eq!(at(&img, 60, 60), look.text);
+        let dial = render_dial_on(&DialArt::default(), 200, 100, &look, None, Some(&imageops::resize(&bg, 200, 100, imageops::FilterType::Nearest)));
+        assert_eq!(at(&dial, 100, 50), [10, 80, 200, 255]);
     }
 
     #[test]

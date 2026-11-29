@@ -71,6 +71,26 @@ pub struct Ctx {
 input_readers!(Ctx);
 
 impl Ctx {
+    /// This dial turn as the slider's relative `adjust` (see `Action::dial_twin`): the slider's
+    /// action id, `delta` = the ticks (negative to the left), no `value`.
+    pub(crate) fn as_slider_nudge(&self, left: bool) -> Ctx {
+        let short = self.action_id.strip_suffix(crate::plugin::DIAL_SUFFIX).unwrap_or(&self.action_id).to_string();
+        let ticks = self.ticks.unwrap_or(1) as f64;
+        Ctx {
+            instance_id: self.instance_id.clone(),
+            full_action_id: self.rt.full_id(&short),
+            action_id: short,
+            inputs: self.inputs.clone(),
+            trigger: "adjust".into(),
+            state: self.state.clone(),
+            child_id: None,
+            value: None,
+            delta: Some(if left { -ticks } else { ticks }),
+            ticks: None,
+            rt: self.rt.clone(),
+            context: self.context.clone(),
+        }
+    }
     pub fn log(&self, msg: impl AsRef<str>) {
         log(msg)
     }

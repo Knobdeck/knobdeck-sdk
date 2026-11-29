@@ -23,6 +23,8 @@ pub mod os;
 #[cfg(feature = "oauth")]
 pub mod oauth;
 mod plugin;
+#[cfg(feature = "render")]
+pub mod render;
 mod runtime;
 #[cfg(feature = "secrets")]
 pub mod secrets;

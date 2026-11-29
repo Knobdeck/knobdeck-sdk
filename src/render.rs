@@ -206,9 +206,12 @@ pub fn render_key(art: &KeyArt<'_>, size: u32, look: &Look, font: Option<&FontRe
         return img;
     }
     let s = size as f32;
-    // The key's colour fills the whole image: the screen is the key, there is no card inside it.
-    let body = if art.error { look.error } else if art.active { look.accent } else { look.key };
-    fill(&mut img, 0, 0, size, size, body);
+    // No plate: a key shows what the action has on black. Only an error or a pressed key is tinted.
+    if art.error {
+        fill(&mut img, 0, 0, size, size, look.error);
+    } else if art.active {
+        fill(&mut img, 0, 0, size, size, look.accent);
+    }
     let has_title = font.is_some() && !art.title.is_empty();
     match (art.icon, has_title, font) {
         // A picture with no title fills the key, as the editor's tile does.
@@ -353,14 +356,14 @@ mod tests {
     }
 
     #[test]
-    fn an_empty_key_is_black_and_a_key_is_its_colour_edge_to_edge() {
+    fn a_key_with_nothing_on_it_is_black_and_a_key_with_an_action_has_no_plate_behind_it() {
         let look = Look::dark();
         let empty = render_key(&KeyArt { empty: true, ..Default::default() }, 120, &look, None);
         assert_eq!(at(&empty, 60, 60), [0, 0, 0, 255], "pure black, like a screen that is off");
-        assert_eq!(at(&empty, 0, 0), [0, 0, 0, 255]);
+        // An action with no icon yet: still black, nothing is added behind it.
         let key = render_key(&KeyArt::default(), 120, &look, None);
-        for (x, y) in [(0, 0), (119, 0), (0, 119), (119, 119), (60, 60)] {
-            assert_eq!(at(&key, x, y), look.key, "no card inset, no rounded corner: ({x}, {y})");
+        for (x, y) in [(0, 0), (119, 119), (60, 60)] {
+            assert_eq!(at(&key, x, y), [0, 0, 0, 255], "({x}, {y})");
         }
         assert_eq!((key.width(), key.height()), (120, 120));
     }
@@ -376,7 +379,7 @@ mod tests {
         // A one-colour glyph is 65 % of the key (78 px): its edge is 21 px in, and it is inked.
         let glyph = square([5, 5, 5, 255]);
         let img = render_key(&KeyArt { icon: Some(&glyph), ..Default::default() }, 120, &look, None);
-        assert_eq!(at(&img, 10, 60), look.key, "outside the glyph's box");
+        assert_eq!(at(&img, 10, 60), [0, 0, 0, 255], "outside the glyph's box: black, no plate");
         assert_eq!(at(&img, 30, 60), look.text, "inside it, in the text colour");
     }
 
@@ -401,11 +404,11 @@ mod tests {
     }
 
     #[test]
-    fn a_transparent_icon_shows_the_key_through() {
+    fn a_transparent_icon_shows_the_black_behind_it() {
         let look = Look::dark();
         let clear = square([255, 0, 0, 0]);
         let img = render_key(&KeyArt { icon: Some(&clear), ..Default::default() }, 120, &look, None);
-        assert_eq!(at(&img, 60, 60), look.key);
+        assert_eq!(at(&img, 60, 60), [0, 0, 0, 255]);
     }
 
     #[test]

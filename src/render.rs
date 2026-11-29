@@ -188,7 +188,7 @@ pub fn render_key(art: &KeyArt<'_>, size: u32, look: &Look, font: Option<&FontRe
     let title_h = if has_title { (s * 0.2).round() as i64 } else { 0 };
     if let Some(icon) = art.icon {
         let box_h = size as i64 - 2 * pad - title_h;
-        draw_icon(&mut img, icon, pad, pad, (size as i64 - 2 * pad).max(1) as u32, box_h.max(1) as u32);
+        draw_icon(&mut img, &inked(icon, look.text), pad, pad, (size as i64 - 2 * pad).max(1) as u32, box_h.max(1) as u32);
     }
     if let (true, Some(font)) = (has_title, font) {
         let fs = s * 0.15;
@@ -197,37 +197,84 @@ pub fn render_key(art: &KeyArt<'_>, size: u32, look: &Look, font: Option<&FontRe
     img
 }
 
-/// One dial's display section, `w × h` px: the icon on the left, the title and a value bar beside
-/// it, and the layout's position dots along the bottom.
+/// A monochrome glyph (the host draws icons in its theme's ink, which can be dark) is redrawn in
+/// `ink` so it shows on this screen; a picture with several colours is left as it is.
+fn inked(icon: &RgbaImage, ink: [u8; 4]) -> RgbaImage {
+    let solid: Vec<&Rgba<u8>> = icon.pixels().filter(|p| p[3] > 32).collect();
+    if solid.is_empty() {
+        return icon.clone();
+    }
+    let mean = |c: usize| solid.iter().map(|p| f32::from(p[c])).sum::<f32>() / solid.len() as f32;
+    let m = [mean(0), mean(1), mean(2)];
+    let spread = solid.iter().map(|p| (0..3).map(|c| (f32::from(p[c]) - m[c]).abs()).fold(0.0, f32::max)).fold(0.0, f32::max);
+    if spread > 40.0 {
+        return icon.clone();
+    }
+    let mut out = icon.clone();
+    for p in out.pixels_mut() {
+        *p = Rgba([ink[0], ink[1], ink[2], p[3]]);
+    }
+    out
+}
+
+/// One dial's display section, `w x h` px: the icon centred on top, the title centred under it,
+/// and at the bottom the value bar (when the action has one) and the layout's position dots. With
+/// no icon the title is bigger and takes the middle.
 pub fn render_dial(art: &DialArt<'_>, w: u32, h: u32, look: &Look, font: Option<&FontRef<'_>>) -> RgbaImage {
     let mut img = ImageBuffer::from_pixel(w, h, px(look.empty));
-    let pad = (h as f32 * 0.1).round() as i64;
-    round_rect(&mut img, 2, 2, w.saturating_sub(4), h.saturating_sub(4), h as f32 * 0.12, if art.error { look.error } else { look.key });
-    let icon_box = (h as i64 - 2 * pad - h as i64 / 5).max(1) as u32;
-    if let Some(icon) = art.icon {
-        draw_icon(&mut img, icon, pad, pad, icon_box, icon_box);
-    }
-    let text_x = pad + i64::from(icon_box) + pad;
-    let text_w = (w as i64 - text_x - pad).max(1) as f32;
-    if let (Some(font), false) = (font, art.title.is_empty()) {
-        let fs = h as f32 * 0.2;
-        draw_text(&mut img, font, fs, &fit_text(font, fs, art.title, text_w), text_x as f32, pad as f32, look.text);
+    let (wf, hf) = (w as f32, h as f32);
+    let m = 2i64;
+    round_rect(&mut img, m, m, w.saturating_sub(2 * m as u32), h.saturating_sub(2 * m as u32), hf * 0.12, if art.error { look.error } else { look.key });
+    let pad = (hf * 0.1).round();
+    let has_title = font.is_some() && !art.title.is_empty();
+    let dots = art.position.filter(|(_, n)| *n > 1);
+
+    // The bottom rows, from the bottom up: dots, then the bar.
+    let mut bottom = hf - pad;
+    if let Some((i, n)) = dots {
+        let d = (hf * 0.06).round().max(3.0);
+        let total = n as f32 * d * 2.0 - d;
+        let x0 = (wf - total) / 2.0;
+        bottom -= d;
+        for k in 0..n {
+            fill(&mut img, (x0 + k as f32 * d * 2.0) as i64, bottom as i64, d as u32, d as u32, if k == i { look.accent } else { look.track });
+        }
+        bottom -= pad * 0.6;
     }
     if let Some(v) = art.value {
-        let (bx, by, bw, bh) = (text_x, h as i64 / 2 + pad / 2, text_w as i64, (h as i64 / 10).max(3));
-        round_rect(&mut img, bx, by, bw as u32, bh as u32, bh as f32 / 2.0, look.track);
-        let filled = ((bw as f32) * v.clamp(0.0, 1.0)).round() as u32;
+        let bh = (hf * 0.07).round().max(4.0);
+        let bw = (wf * 0.72).round();
+        let (bx, by) = (((wf - bw) / 2.0) as i64, (bottom - bh) as i64);
+        round_rect(&mut img, bx, by, bw as u32, bh as u32, bh / 2.0, look.track);
+        let filled = (bw * v.clamp(0.0, 1.0)).round() as u32;
         if filled > 0 {
-            round_rect(&mut img, bx, by, filled.max(bh as u32), bh as u32, bh as f32 / 2.0, look.accent);
+            round_rect(&mut img, bx, by, filled.max(bh as u32), bh as u32, bh / 2.0, look.accent);
         }
+        bottom -= bh + pad * 0.6;
     }
-    if let Some((i, n)) = art.position.filter(|(_, n)| *n > 1) {
-        let d = (h as i64 / 14).max(3);
-        let total = n as i64 * d * 2 - d;
-        let x0 = (w as i64 - total) / 2;
-        for k in 0..n as i64 {
-            fill(&mut img, x0 + k * d * 2, h as i64 - pad - d, d as u32, d as u32, if k as usize == i { look.accent } else { look.track });
+
+    // What is left above: the icon and the title.
+    let top = pad;
+    let avail = (bottom - top).max(1.0);
+    let max_w = wf - 2.0 * pad;
+    match (art.icon, has_title, font) {
+        (Some(icon), true, Some(font)) => {
+            let fs = (hf * 0.19).min(avail * 0.4);
+            let icon_h = (avail - fs * 1.25).max(1.0).min(hf * 0.5);
+            let block = icon_h + fs * 1.25;
+            let y0 = top + (avail - block) / 2.0;
+            draw_icon(&mut img, &inked(icon, look.text), ((wf - icon_h) / 2.0) as i64, y0 as i64, icon_h as u32, icon_h as u32);
+            centred_text(&mut img, font, fs, art.title, wf / 2.0, y0 + icon_h + fs * 0.2, max_w, look.text);
         }
+        (Some(icon), false, _) => {
+            let s = avail.min(hf * 0.6);
+            draw_icon(&mut img, &inked(icon, look.text), ((wf - s) / 2.0) as i64, (top + (avail - s) / 2.0) as i64, s as u32, s as u32);
+        }
+        (None, true, Some(font)) => {
+            let fs = (hf * 0.26).min(avail * 0.6);
+            centred_text(&mut img, font, fs, art.title, wf / 2.0, top + (avail - fs * 1.2) / 2.0, max_w, look.text);
+        }
+        _ => {}
     }
     img
 }
@@ -280,7 +327,9 @@ mod tests {
     fn an_error_or_active_key_changes_colour_and_an_icon_is_centred() {
         let look = Look::dark();
         assert_eq!(at(&render_key(&KeyArt { error: true, ..Default::default() }, 120, &look, None), 60, 90), look.error);
-        let red = square([255, 0, 0, 255]);
+        // Two colours, so it is a picture and keeps its own colours (a one-colour glyph is re-inked).
+        let mut red = square([255, 0, 0, 255]);
+        red.put_pixel(0, 0, Rgba([0, 0, 255, 255]));
         let img = render_key(&KeyArt { icon: Some(&red), active: true, ..Default::default() }, 120, &look, None);
         assert_eq!(at(&img, 60, 60), [255, 0, 0, 255], "the icon is in the middle");
         assert_eq!(at(&img, 12, 60), look.accent, "an active key is the accent colour around it");
@@ -295,14 +344,26 @@ mod tests {
     }
 
     #[test]
+    fn a_one_colour_glyph_is_inked_for_this_screen_and_a_picture_keeps_its_colours() {
+        let look = Look::dark();
+        let dark_glyph = square([20, 20, 20, 255]);
+        let art = DialArt { icon: Some(&dark_glyph), ..Default::default() };
+        let img = render_dial(&art, 200, 100, &look, None);
+        assert_eq!(at(&img, 100, 40), look.text, "a dark glyph shows in the text colour");
+    }
+
+    #[test]
     fn a_dial_section_shows_a_value_bar_and_position_dots() {
         let look = Look::dark();
         let art = DialArt { value: Some(0.5), position: Some((1, 3)), ..Default::default() };
         let img = render_dial(&art, 200, 100, &look, None);
         assert_eq!((img.width(), img.height()), (200, 100));
-        // The bar sits in the text column (x 80..190 here), rows 55..65: half filled.
-        assert_eq!(at(&img, 90, 60), look.accent);
-        assert_eq!(at(&img, 180, 60), look.track);
+        // The bar is centred near the bottom (x 28..172, rows 71..78): half filled.
+        assert_eq!(at(&img, 50, 74), look.accent);
+        assert_eq!(at(&img, 160, 74), look.track);
+        // Three position dots under it; the second is the current one.
+        assert_eq!(at(&img, 100, 87), look.accent);
+        assert_eq!(at(&img, 88, 87), look.track);
         let none = render_dial(&DialArt::default(), 200, 100, &look, None);
         assert_ne!(img.as_raw(), none.as_raw());
     }

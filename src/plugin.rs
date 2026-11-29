@@ -191,6 +191,8 @@ impl Action {
         d.platforms = self.platforms.clone();
         d.needs = self.needs.clone();
         d.needs_budget = self.needs_budget;
+        // A slider's press (reset, mute…) is the dial's press; `Plugin::slider_and_dial` can replace it.
+        d.on_press = self.on_press.clone();
         if let Some(adjust) = &self.on_adjust {
             for (left, slot) in [(true, &mut d.on_left), (false, &mut d.on_right)] {
                 let adjust = adjust.clone();

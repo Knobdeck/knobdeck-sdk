@@ -11,8 +11,12 @@
 //! let jpeg = encode_jpeg(&img, 90)?;
 //! ```
 
-use ab_glyph::{Font, FontRef, PxScale, ScaleFont};
-use image::{imageops, ImageBuffer, Rgba, RgbaImage};
+use ab_glyph::{Font, PxScale, ScaleFont};
+use image::{imageops, ImageBuffer, Rgba};
+
+/// Re-exported so a plugin needs no `image` / `ab_glyph` dependency of its own.
+pub use ab_glyph::FontRef;
+pub use image::{self, RgbaImage};
 
 /// The colours of a device's screen.
 #[derive(Debug, Clone, Copy, PartialEq)]

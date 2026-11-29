@@ -252,6 +252,18 @@ export interface ItemSummary {
   unit?: string;
 }
 
+/** A profile layout a device plugin declares (manifest `device.profile_types[]`). */
+export interface LayoutDecl {
+  /**
+   * The layout's own id, naming what the device has (`keys4x2-dials4`); the host's type id is
+   * `<plugin id>:<id>`, so two plugins can offer the same layout and stay apart.
+   */
+  id: string;
+  /** Shown in the editor and Devices. */
+  label: string;
+  regions: Region[];
+}
+
 /** One connected companion, as the plugin sees it (`companion_connected`, `companion_links`). */
 export interface Link {
   /** The hub's id for this link; pass it to `companion_request`. */
@@ -336,6 +348,33 @@ export interface ProfileSummary {
   default?: boolean;
   /** The user lets AI assistants see and run this profile's items. */
   assistant?: boolean;
+}
+
+/**
+ * One part of a device layout (manifest `device.profile_types[].regions[]`). A profile of the
+ * layout's type is the usual 8-wide grid of 64 cells; the regions sit in it from the top down,
+ * each starting on the row after the one before (keys take their `rows`, a bank of dials one
+ * row), from the left. The cells a region doesn't cover are unused.
+ */
+export interface Region {
+  /** Lowercase `a-z 0-9 - _ .`, e.g. `keys`, `dials`. */
+  id: string;
+  /** Keys: the grid. */
+  cols?: number;
+  rows?: number;
+  /** Dials: how many. */
+  count?: number;
+  /** Dials: what shows their state (`strip`, `screen`, ...). Absent = no display. */
+  display?: string;
+  /**
+   * The item kinds a cell of this region can hold: `button`, `toggle`, `multi`, `hold`, `folder`,
+   * `link`, `slider`, `dynamic_wheel`, `dial`, `dial_slot`.
+   */
+  kinds?: string[];
+}
+
+/** What a region of a device layout is. */
+export interface RegionKind {
 }
 
 /** `params` of `run_item`. */

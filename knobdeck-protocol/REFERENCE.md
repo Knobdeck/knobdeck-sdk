@@ -654,6 +654,16 @@ One item in `list_items`.
 | `max` | `number` | no |  |
 | `unit` | `string` | no |  |
 
+### `LayoutDecl`
+
+A profile layout a device plugin declares (manifest `device.profile_types[]`).
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `id` | `string` | yes | The layout's own id, naming what the device has (`keys4x2-dials4`); the host's type id is `<plugin id>:<id>`, so two plugins can offer the same layout and stay apart. |
+| `label` | `string` | yes | Shown in the editor and Devices. |
+| `regions` | `Region[]` | yes |  |
+
 ### `Link`
 
 One connected companion, as the plugin sees it (`companion_connected`, `companion_links`).
@@ -751,6 +761,28 @@ One overlay profile in `list_profiles`.
 | `name` | `string` | yes |  |
 | `default` | `boolean` | no | The profile the overlay keybind opens when no auto-open rule matches. |
 | `assistant` | `boolean` | no | The user lets AI assistants see and run this profile's items. |
+
+### `Region`
+
+One part of a device layout (manifest `device.profile_types[].regions[]`). A profile of the
+layout's type is the usual 8-wide grid of 64 cells; the regions sit in it from the top down,
+each starting on the row after the one before (keys take their `rows`, a bank of dials one
+row), from the left. The cells a region doesn't cover are unused.
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `id` | `string` | yes | Lowercase `a-z 0-9 - _ .`, e.g. `keys`, `dials`. |
+| `cols` | `number` | no | Keys: the grid. |
+| `rows` | `number` | no |  |
+| `count` | `number` | no | Dials: how many. |
+| `display` | `string` | no | Dials: what shows their state (`strip`, `screen`, ...). Absent = no display. |
+| `kinds` | `string[]` | no | The item kinds a cell of this region can hold: `button`, `toggle`, `multi`, `hold`, `folder`, `link`, `slider`, `dynamic_wheel`, `dial`, `dial_slot`. |
+
+### `RegionKind`
+
+What a region of a device layout is.
+
+No fields besides `type`.
 
 ### `RunItem`
 

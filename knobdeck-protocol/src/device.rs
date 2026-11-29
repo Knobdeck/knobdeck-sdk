@@ -74,3 +74,70 @@ pub struct DeviceEvent {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub assets: Vec<DeviceAsset>,
 }
+
+/// What a region of a device layout is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum RegionKind {
+    /// A grid of keys, `cols × rows`, row-major.
+    Keys,
+    /// A bank of `count` hardware dials; with a `display` each has a read-only screen the host fills.
+    Dials,
+}
+
+/// One part of a device layout (manifest `device.profile_types[].regions[]`). A profile of the
+/// layout's type is the usual 8-wide grid of 64 cells; the regions sit in it from the top down,
+/// each starting on the row after the one before (keys take their `rows`, a bank of dials one
+/// row), from the left. The cells a region doesn't cover are unused.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(JsonSchema))]
+pub struct Region {
+    /// Lowercase `a-z 0-9 - _ .`, e.g. `keys`, `dials`.
+    pub id: String,
+    #[serde(rename = "type")]
+    pub kind: RegionKind,
+    /// Keys: the grid.
+    #[serde(default)]
+    pub cols: u8,
+    #[serde(default)]
+    pub rows: u8,
+    /// Dials: how many.
+    #[serde(default)]
+    pub count: u8,
+    /// Dials: what shows their state (`strip`, `screen`, ...). Absent = no display.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display: Option<String>,
+    /// The item kinds a cell of this region can hold: `button`, `toggle`, `multi`, `hold`, `folder`,
+    /// `link`, `slider`, `dynamic_wheel`, `dial`, `dial_slot`.
+    #[serde(default)]
+    pub kinds: Vec<String>,
+}
+
+impl Region {
+    /// The region's width and height in cells of the profile's grid.
+    pub fn size(&self) -> (usize, usize) {
+        match self.kind {
+            RegionKind::Keys => (usize::from(self.cols), usize::from(self.rows)),
+            RegionKind::Dials => (usize::from(self.count), 1),
+        }
+    }
+
+    /// How many cells the region has.
+    pub fn slots(&self) -> usize {
+        let (c, r) = self.size();
+        c * r
+    }
+}
+
+/// A profile layout a device plugin declares (manifest `device.profile_types[]`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(JsonSchema))]
+pub struct LayoutDecl {
+    /// The layout's own id, naming what the device has (`keys4x2-dials4`); the host's type id is
+    /// `<plugin id>:<id>`, so two plugins can offer the same layout and stay apart.
+    pub id: String,
+    /// Shown in the editor and Devices.
+    pub label: String,
+    pub regions: Vec<Region>,
+}

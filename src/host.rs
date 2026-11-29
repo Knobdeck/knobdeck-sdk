@@ -8,6 +8,7 @@
 use crate::error::{Error, Result};
 use crate::log::log;
 use crate::runtime::global;
+use knobdeck_protocol::device::{DeviceAttach, DeviceCommand};
 use knobdeck_protocol::{features, host_calls, AppState, Notify, OpenOverlay};
 use serde_json::{json, Value};
 
@@ -70,4 +71,31 @@ pub fn open_overlay(profile_id: Option<&str>) -> Result<bool> {
     let params = OpenOverlay { profile_id: profile_id.map(str::to_string) };
     let v = rt.host_call(host_calls::OPEN_OVERLAY, serde_json::to_value(params).expect("serializes"))?;
     Ok(v.as_bool().unwrap_or(false))
+}
+
+fn device_call(method: &str, params: Value) -> Result<Value> {
+    let rt = global().ok_or_else(|| Error::msg("KnobDeck host bridge is not connected"))?;
+    if !rt.has_feature(features::DEVICE) {
+        return Err(Error::msg("this KnobDeck is too old for hardware devices; update KnobDeck"));
+    }
+    rt.host_call(method, params)
+}
+
+/// A device is plugged in (or found at start). It appears in KnobDeck's Devices, off until the user
+/// switches it on; `layout` must be one the plugin declared with [`crate::Plugin::device_layout`].
+pub fn device_attach(attach: &DeviceAttach) -> Result {
+    device_call(host_calls::DEVICE_ATTACH, serde_json::to_value(attach).expect("serializes")).map(|_| ())
+}
+
+/// The device is gone (unplugged). KnobDeck keeps its settings.
+pub fn device_detach(device_id: &str) -> Result {
+    device_call(host_calls::DEVICE_DETACH, json!({ "device_id": device_id })).map(|_| ())
+}
+
+/// What a device asks or its user did: `deck_view_open` (then the host sends the deck as device
+/// events) or `deck_view_intent` (`{intent: "press", tile}`, `{intent: "dial_turn", tile, ticks}`, ...).
+/// Fails while the user has the device switched off.
+pub fn device_command(device_id: &str, cmd: &str, params: Value) -> Result<Value> {
+    let c = DeviceCommand { device_id: device_id.to_owned(), cmd: cmd.to_owned(), params };
+    device_call(host_calls::DEVICE_COMMAND, serde_json::to_value(c).expect("serializes"))
 }

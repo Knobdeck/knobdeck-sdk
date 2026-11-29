@@ -29,6 +29,7 @@ pub(crate) type QueryFn = Arc<dyn Fn(&QueryCtx) -> Result<Value> + Send + Sync>;
 pub(crate) type ReadyFn = Arc<dyn Fn(&Runtime) -> Result + Send + Sync>;
 pub(crate) type EventFn = Arc<dyn Fn(&Event, &Runtime) -> Result + Send + Sync>;
 pub(crate) type LiveFn = Arc<dyn Fn(&InitialCtx) -> Result<Visual> + Send + Sync>;
+pub(crate) type DeviceEventFn = Arc<dyn Fn(knobdeck_protocol::device::DeviceEvent) + Send + Sync>;
 pub(crate) type SignalDemandFn = Arc<dyn Fn(&[String], &Runtime) + Send + Sync>;
 pub(crate) type ShutdownFn = Arc<dyn Fn(&Runtime) + Send + Sync>;
 
@@ -360,6 +361,7 @@ pub struct Plugin {
     pub(crate) signals: Vec<knobdeck_protocol::signals::SignalDecl>,
     pub(crate) layouts: Vec<knobdeck_protocol::device::LayoutDecl>,
     pub(crate) on_signal_demand: Option<SignalDemandFn>,
+    pub(crate) on_device_event: Option<DeviceEventFn>,
     pub(crate) ready_fired: AtomicBool,
 }
 
@@ -379,6 +381,7 @@ impl Plugin {
             signals: vec![],
             layouts: vec![],
             on_signal_demand: None,
+            on_device_event: None,
             ready_fired: AtomicBool::new(false),
         }
     }
@@ -530,6 +533,15 @@ impl Plugin {
         assert!(rows <= 8, "KnobDeck SDK: layout \"{}\" is taller than the 8-row grid", layout.id);
         assert!(!self.layouts.iter().any(|l| l.id == layout.id), "KnobDeck SDK: duplicate layout \"{}\"", layout.id);
         self.layouts.push(layout);
+        self
+    }
+
+    /// What the host shows a device of this plugin: its deck view and the tiles that change
+    /// (`deck-view`, `deck-tiles`), the images they name (`assets`), the theme. Events of one device
+    /// arrive in order, each on a thread of its own per device. Needs a plugin that declared
+    /// [`Plugin::device_layout`] and a host with the `device` feature.
+    pub fn on_device_event(mut self, f: impl Fn(knobdeck_protocol::device::DeviceEvent) + Send + Sync + 'static) -> Self {
+        self.on_device_event = Some(Arc::new(f));
         self
     }
 

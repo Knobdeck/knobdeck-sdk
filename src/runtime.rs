@@ -698,6 +698,12 @@ fn dispatch(core: &Arc<Core>, msg: Value) {
                 spawn("signal_demand", move || f(&wanted, &rt));
             }
         }
+        "device_event" => {
+            let Some(f) = core.plugin.on_device_event.clone() else { return };
+            let Ok(event) = serde_json::from_value::<knobdeck_protocol::device::DeviceEvent>(msg) else { return };
+            let key = format!("device:{}", event.device_id);
+            run_ordered(&core.rt, key, Box::new(move || f(event)));
+        }
         "result" => {
             let Some(id) = msg["id"].as_str() else { return };
             if let Some(tx) = core.rt.0.pending.lock().unwrap().remove(id) {

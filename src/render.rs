@@ -289,7 +289,8 @@ fn inked(icon: &RgbaImage, ink: [u8; 4]) -> RgbaImage {
     out
 }
 
-/// One dial's display section, `w x h` px: the icon centred on top, the title centred under it,
+/// One dial's display section, `w x h` px: the icon centred on top, the title centred under it (in a
+/// section wider than tall: the icon on the left, the title on its right),
 /// and at the bottom the value bar (when the action has one) and the layout's position dots. With
 /// no icon the title is bigger and takes the middle.
 pub fn render_dial(art: &DialArt<'_>, w: u32, h: u32, look: &Look, font: Option<&FontRef<'_>>) -> RgbaImage {
@@ -336,7 +337,22 @@ pub fn render_dial_on(art: &DialArt<'_>, w: u32, h: u32, look: &Look, font: Opti
     let top = pad;
     let avail = (bottom - top).max(1.0);
     let max_w = wf - 2.0 * pad;
+    // A section wider than it is tall (a dial's display) has room beside the icon: the icon on the
+    // left, the title on the right, both centred vertically.
+    let wide = wf >= hf * 1.4;
     match (art.icon, has_title, font) {
+        (Some(icon), true, Some(font)) if wide => {
+            // Half the height for the icon and a small title, so a title like "Volume 42" fits beside it
+            // on a 200 x 100 section; a longer one is cut with an ellipsis.
+            let s = avail.min(hf * 0.5);
+            let y0 = top + (avail - s) / 2.0;
+            draw_icon(&mut img, &if art.picture { icon.clone() } else { inked(icon, look.text) }, pad as i64, y0 as i64, s as u32, s as u32);
+            let tx = pad + s + pad * 0.8;
+            let room = (wf - tx - pad).max(1.0);
+            let fs = (hf * 0.17).min(avail * 0.4);
+            let t = fit_text(font, fs, art.title, room);
+            draw_text(&mut img, font, fs, &t, tx, top + (avail - fs * 1.2) / 2.0, look.text);
+        }
         (Some(icon), true, Some(font)) => {
             let fs = (hf * 0.19).min(avail * 0.4);
             let icon_h = (avail - fs * 1.25).max(1.0).min(hf * 0.5);
@@ -574,6 +590,31 @@ mod tests {
         assert_ne!(plain.as_raw(), titled.as_raw(), "the title is drawn");
         assert!(fit_text(&font, 18.0, "Mute microphone for everyone", 100.0).ends_with('…'));
         assert_eq!(fit_text(&font, 18.0, "Mute", 100.0), "Mute");
+    }
+
+    #[test]
+    fn a_wide_dial_section_puts_the_icon_left_and_the_title_right() {
+        let Some(font_bytes) = ["/usr/share/fonts/TTF/DejaVuSans.ttf", "/usr/share/fonts/noto/NotoSans-Regular.ttf", "/Library/Fonts/Arial.ttf", "C:\\Windows\\Fonts\\arial.ttf"]
+            .iter()
+            .find_map(|p| std::fs::read(p).ok())
+        else {
+            return;
+        };
+        let font = FontRef::try_from_slice(&font_bytes).unwrap();
+        let look = Look::dark();
+        let icon = ImageBuffer::from_pixel(16, 16, Rgba([255, 0, 0, 255]));
+        let art = DialArt { title: "Volume 42", icon: Some(&icon), picture: true, ..Default::default() };
+        let img = render_dial(&art, 200, 100, &look, Some(&font));
+        let lit = |x0: u32, x1: u32, ok: &dyn Fn(&Rgba<u8>) -> bool| (x0..x1).any(|x| (0..100).any(|y| ok(img.get_pixel(x, y))));
+        let red = |p: &Rgba<u8>| p[0] > 200 && p[1] < 60;
+        assert!(lit(0, 80, &red), "the icon is on the left");
+        assert!(!lit(80, 200, &red), "nothing of it on the right");
+        assert!(lit(80, 200, &|p| p[0] > 100 && p[1] > 100), "the title is on the right");
+        assert!(!lit(0, 8, &|p| p[0] > 100), "and the left edge stays clear");
+        // A short title shows whole (no ellipsis); the room it has is what is left beside the icon.
+        let (fs, room) = (100.0 * 0.17, 200.0 - (10.0 + 50.0 + 8.0) - 10.0);
+        assert_eq!(fit_text(&font, fs, "Volume 42", room), "Volume 42");
+        assert_eq!(fit_text(&font, fs, "Display Brightness 100", room).chars().last(), Some('…'), "a long one is cut");
     }
 
     #[test]

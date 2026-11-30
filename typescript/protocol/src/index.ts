@@ -266,12 +266,12 @@ export interface LayoutDecl {
    * The device's whole display in px, when its keys and strip are one screen. A background for
    * the device is cut down to this size.
    */
-  screen?: Size | ;
+  screen?: Size;
   /**
    * The display strip alone in px (the area under the dials' display, not under the keys): the
    * size of a background made for the strip only.
    */
-  strip?: Size | ;
+  strip?: Size;
 }
 
 /** One connected companion, as the plugin sees it (`companion_connected`, `companion_links`). */

@@ -161,7 +161,7 @@ fn ts_type(s: &Value, optional: bool) -> String {
         return c.to_string();
     }
     if let Some(any) = s["anyOf"].as_array().or(s["oneOf"].as_array()) {
-        let parts: Vec<String> = any.iter().map(|a| ts_type(a, optional)).filter(|t| !(optional && t == "null")).collect();
+        let parts: Vec<String> = any.iter().map(|a| ts_type(a, optional)).filter(|t| !t.is_empty() && !(optional && t == "null")).collect();
         return parts.join(" | ");
     }
     let types: Vec<&str> = match &s["type"] {

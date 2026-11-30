@@ -46,8 +46,6 @@ pub struct Visual {
     /// `Some(Some(icon))` shows a live icon, `Some(None)` drops it (the configured icon shows
     /// again), `None` leaves what is showing.
     pub icon: Option<Option<String>>,
-    /// The value for the tile's title template (`{0}` / `%0%`), see [`Visual::value`].
-    pub value: Option<String>,
 }
 
 impl Visual {
@@ -66,14 +64,6 @@ impl Visual {
         self.icon = Some(Some(v.to_string()));
         self
     }
-    /// The value the tile's title shows where the user put `{0}` or `%0%` (`5 Hour {0}`); an
-    /// empty title shows the value alone, a title without a placeholder shows as written. The
-    /// user's title stays theirs: prefer this to [`Visual::label`] for a number or a status.
-    /// A host without the `state_value` feature gets it as the label instead.
-    pub fn value(mut self, v: impl ToString) -> Self {
-        self.value = Some(v.to_string());
-        self
-    }
     /// Drop the live icon: the user's icon (or the action's default) shows again. Not sending an
     /// icon at all keeps the current one.
     pub fn no_icon(mut self) -> Self {
@@ -82,18 +72,26 @@ impl Visual {
     }
 
     fn frame(self, target: Target) -> PluginMsg {
-        PluginMsg::State(StateUpdate { target, state: self.state, label: self.label, icon: self.icon, value: self.value })
+        PluginMsg::State(StateUpdate { target, state: self.state, label: self.label, icon: self.icon })
     }
+}
 
-    /// For a host without `state_value`: the value goes as the label (what plugins did before).
-    fn for_host(mut self, state_value: bool) -> Self {
-        if !state_value {
-            if let Some(v) = self.value.take() {
-                self.label.get_or_insert(v);
+/// Cut each line of `text` to `max` characters, ending a cut line with `…`. A tile shows about
+/// two lines of eight to ten characters, so keep a title to that and use this on anything of
+/// unknown length (a name, a place, an error): `fit(name, 10)`.
+pub fn fit(text: impl AsRef<str>, max: usize) -> String {
+    text.as_ref()
+        .lines()
+        .map(|l| {
+            let l = l.trim();
+            if l.chars().count() <= max {
+                l.to_string()
+            } else {
+                format!("{}…", l.chars().take(max.saturating_sub(1)).collect::<String>().trim_end())
             }
-        }
-        self
-    }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Does an instance's `inputs` hold every value in `filter`? Values compare as
@@ -213,11 +211,9 @@ impl Runtime {
         self.send(Visual::new().state(value).frame(Target::action(self.full_id(action_id))));
     }
     pub fn set_visual(&self, instance_id: &str, patch: Visual) {
-        let patch = patch.for_host(self.has_feature(features::STATE_VALUE));
         self.send(patch.frame(Target::instance(instance_id)));
     }
     pub fn notify_visual(&self, action_id: &str, patch: Visual) {
-        let patch = patch.for_host(self.has_feature(features::STATE_VALUE));
         self.send(patch.frame(Target::action(self.full_id(action_id))));
     }
     /// Targeted fan-out: set the state of every instance of an action (short id)
@@ -230,7 +226,6 @@ impl Runtime {
     /// Targeted fan-out of visuals; see [`Runtime::notify_matching`].
     pub fn notify_visual_matching(&self, action_id: &str, filter: &Value, patch: Visual) {
         let filter = filter.as_object().cloned().unwrap_or_default();
-        let patch = patch.for_host(self.has_feature(features::STATE_VALUE));
         if self.0.state_match {
             self.send(patch.frame(Target::action(self.full_id(action_id)).matching(filter)));
         } else {
@@ -1000,16 +995,13 @@ mod match_tests {
 }
 
 #[cfg(test)]
-mod value_tests {
-    use super::*;
+mod fit_tests {
+    use super::fit;
 
     #[test]
-    fn an_old_host_gets_the_value_as_the_label() {
-        let v = Visual::new().value("42%").for_host(false);
-        assert_eq!((v.label.as_deref(), v.value.as_deref()), (Some("42%"), None));
-        let kept = Visual::new().label("Own").value("42%").for_host(false);
-        assert_eq!(kept.label.as_deref(), Some("Own"));
-        let new = Visual::new().value("42%").for_host(true);
-        assert_eq!((new.label, new.value.as_deref()), (None, Some("42%")));
+    fn a_long_line_is_cut_and_a_short_one_kept() {
+        assert_eq!(fit("Display brightness 50", 10), "Display b…");
+        assert_eq!(fit("CPU 42%\nUp 3 hours and more", 10), "CPU 42%\nUp 3 hour…");
+        assert_eq!(fit("Done", 10), "Done");
     }
 }

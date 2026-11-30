@@ -72,6 +72,8 @@ pub struct DialArt<'a> {
     pub picture: bool,
     /// A value 0..=1 shown as a bar (a volume), when the action has one.
     pub value: Option<f32>,
+    /// The value as text (`42%`), drawn big beside the icon, under the title.
+    pub text: Option<&'a str>,
     /// The layout's position: `(index, count)`, shown as dots when there are several items.
     pub position: Option<(usize, usize)>,
     pub error: bool,
@@ -337,6 +339,28 @@ pub fn render_dial_on(art: &DialArt<'_>, w: u32, h: u32, look: &Look, font: Opti
     let top = pad;
     let avail = (bottom - top).max(1.0);
     let max_w = wf - 2.0 * pad;
+    // A number to show (a volume's 42%): the title on top, the icon on the left and the number big
+    // on the right, the bar under them, as a Stream Deck + shows a dial.
+    if let (Some(text), Some(font)) = (art.text.filter(|t| !t.is_empty()), font) {
+        let fs_t = (hf * 0.16).min(avail * 0.3);
+        let title_h = if has_title { fs_t * 1.35 } else { 0.0 };
+        if has_title {
+            centred_text(&mut img, font, fs_t, art.title, wf / 2.0, top, max_w, look.text);
+        }
+        let area_top = top + title_h;
+        let area_h = (bottom - area_top).max(1.0);
+        let mut tx = pad;
+        let mut room = max_w;
+        if let Some(icon) = art.icon {
+            let s = area_h.min(hf * 0.42);
+            draw_icon(&mut img, &if art.picture { icon.clone() } else { inked(icon, look.text) }, pad as i64, (area_top + (area_h - s) / 2.0) as i64, s as u32, s as u32);
+            tx = pad + s + pad * 0.8;
+            room = (wf - tx - pad).max(1.0);
+        }
+        let fs = (hf * 0.3).min(area_h * 0.8);
+        centred_text(&mut img, font, fs, text, tx + room / 2.0, area_top + (area_h - fs * 1.2) / 2.0, room, look.text);
+        return img;
+    }
     // A section wider than it is tall (a dial's display) has room beside the icon: the icon on the
     // left, the title on the right, both centred vertically.
     let wide = wf >= hf * 1.4;
@@ -615,6 +639,41 @@ mod tests {
         let (fs, room) = (100.0 * 0.17, 200.0 - (10.0 + 50.0 + 8.0) - 10.0);
         assert_eq!(fit_text(&font, fs, "Volume 42", room), "Volume 42");
         assert_eq!(fit_text(&font, fs, "Display Brightness 100", room).chars().last(), Some('…'), "a long one is cut");
+    }
+
+    #[test]
+    fn a_dial_with_a_number_shows_title_icon_number_and_bar() {
+        let Some(font_bytes) = ["/usr/share/fonts/TTF/DejaVuSans.ttf", "/usr/share/fonts/noto/NotoSans-Regular.ttf", "/Library/Fonts/Arial.ttf", "C:\\Windows\\Fonts\\arial.ttf"]
+            .iter()
+            .find_map(|p| std::fs::read(p).ok())
+        else {
+            return;
+        };
+        let font = FontRef::try_from_slice(&font_bytes).unwrap();
+        let look = Look::dark();
+        let icon = ImageBuffer::from_pixel(16, 16, Rgba([255, 0, 0, 255]));
+        let art = DialArt { title: "Volume", icon: Some(&icon), picture: true, value: Some(0.5), text: Some("50%"), ..Default::default() };
+        let img = render_dial(&art, 200, 100, &look, Some(&font));
+        if let Some(dir) = std::env::var_os("KNOBDECK_RENDER_OUT") {
+            img.save(std::path::Path::new(&dir).join("dial-number.png")).unwrap();
+        }
+        let lit = |x0: u32, x1: u32, y0: u32, y1: u32, ok: &dyn Fn(&Rgba<u8>) -> bool| (x0..x1).any(|x| (y0..y1).any(|y| ok(img.get_pixel(x, y))));
+        let red = |p: &Rgba<u8>| p[0] > 200 && p[1] < 60;
+        let text = |p: &Rgba<u8>| p[0] > 100 && p[1] > 100 && p[2] > 100;
+        assert!(lit(0, 80, 20, 80, &red) && !lit(80, 200, 0, 100, &red), "the icon is on the left");
+        assert!(lit(60, 200, 25, 80, &text), "the number is beside the icon");
+        assert!(lit(0, 200, 0, 25, &text), "the title is on top");
+        assert!(lit(0, 200, 80, 100, &|p| p != &look.empty.into() && p[3] > 0), "the bar is at the bottom");
+        // Title off: the icon, the number and the bar stay, the number is not pushed down by a title row.
+        let art = DialArt { title: "", ..art };
+        let img = render_dial(&art, 200, 100, &look, Some(&font));
+        let lit = |x0: u32, x1: u32, y0: u32, y1: u32, ok: &dyn Fn(&Rgba<u8>) -> bool| (x0..x1).any(|x| (y0..y1).any(|y| ok(img.get_pixel(x, y))));
+        assert!(lit(0, 80, 10, 80, &red), "the icon stays");
+        assert!(lit(60, 200, 10, 80, &text), "the number stays");
+        assert!(lit(0, 200, 80, 100, &|p| p[2] > 150), "the bar stays");
+        if let Some(dir) = std::env::var_os("KNOBDECK_RENDER_OUT") {
+            img.save(std::path::Path::new(&dir).join("dial-number-no-title.png")).unwrap();
+        }
     }
 
     #[test]

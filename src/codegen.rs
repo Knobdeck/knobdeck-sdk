@@ -198,6 +198,15 @@ pub fn generate_actions(p: &Plugin) -> Result<Value, String> {
                     e.insert("unit".into(), u.clone().into());
                 }
             }
+            // A dial that declared a range (or whose slider did) lets a display draw its state as a bar.
+            Kind::Dial if a.max > a.min => {
+                e.insert("min".into(), json!(a.min));
+                e.insert("max".into(), json!(a.max));
+                e.insert("step".into(), json!(a.step.unwrap_or(1.0)));
+                if let Some(u) = &a.unit {
+                    e.insert("unit".into(), u.clone().into());
+                }
+            }
             _ => {}
         }
         list.push(Value::Object(e));

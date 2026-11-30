@@ -30,9 +30,7 @@ export function makeFullId(pluginId: string, actionId: string): string {
 export class Fail extends Error {}
 
 type Kind = "button" | "toggle" | "hold" | "slider" | "dial";
-/** `value`: what the tile title shows where the user put `{0}` / `%0%` (a host without the
- * `state_value` feature gets it as `label`). */
-type Visual = { state?: string; label?: string; icon?: string | null; value?: string };
+type Visual = { state?: string; label?: string; icon?: string | null };
 type Handler = (ctx: Ctx) => void | Promise<void>;
 
 /** A float the way the Rust SDK writes one (serde: `50.0`, `0.5`). */
@@ -46,7 +44,6 @@ function ordered(v: Visual): Visual {
   if (v.state !== undefined) o.state = v.state;
   if (v.label !== undefined) o.label = v.label;
   if (v.icon !== undefined) o.icon = v.icon;
-  if (v.value !== undefined) o.value = v.value;
   return o;
 }
 
@@ -89,6 +86,8 @@ export class ActionDef {
   held(label: string, icon: string): this { this._held = { label, icon }; return this; }
   step(v: number): this { this._step = v; return this; }
   unit(v: string): this { this._unit = v; return this; }
+  /** A dial's range: its `state` runs between these, and a hardware display draws it as a bar. */
+  range(min: number, max: number): this { this._min = min; this._max = max; return this; }
   initial(v: string): this { this._initial = v; return this; }
   platforms(list: string[]): this { this._platforms = list; return this; }
   onPress(f: Handler): this { this._onPress = f; return this; }
@@ -208,20 +207,14 @@ export class Runtime {
     this.send({ type: "state", instance_id: instanceId, state: String(value) });
   }
   setVisual(instanceId: string, v: Visual): void {
-    this.send({ type: "state", instance_id: instanceId, ...ordered(this.#forHost(v)) });
-  }
-  /** A host without `state_value`: the value goes as the label (what plugins did before). */
-  #forHost(v: Visual): Visual {
-    if (v.value === undefined || this.hasFeature("state_value")) return v;
-    const { value, ...rest } = v;
-    return rest.label === undefined ? { ...rest, label: value } : rest;
+    this.send({ type: "state", instance_id: instanceId, ...ordered(v) });
   }
   /** Every instance of `action` (short id). */
   notify(action: string, value: string | number): void {
     this.send({ type: "state", action_id: this.fullId(action), state: String(value) });
   }
   notifyVisual(action: string, v: Visual): void {
-    this.send({ type: "state", action_id: this.fullId(action), ...ordered(this.#forHost(v)) });
+    this.send({ type: "state", action_id: this.fullId(action), ...ordered(v) });
   }
   setError(instanceId: string, message: string): void {
     this.send({ type: "error", instance_id: instanceId, message });
@@ -384,7 +377,7 @@ export class Plugin {
       if (platforms.length) e.platforms = platforms;
       if (a.kind === "toggle") e.states = a._states;
       if (a.kind === "hold") { e.released = a._released; e.held = a._held; }
-      if (a.kind === "slider") {
+      if (a.kind === "slider" || (a.kind === "dial" && a._max > a._min)) {
         e.min = a._min; e.max = a._max; e.step = a._step ?? 1;
         if (a._unit) e.unit = a._unit;
       }

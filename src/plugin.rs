@@ -81,7 +81,7 @@ pub(crate) const DIAL_SUFFIX: &str = "-dial";
 pub struct Action {
     pub(crate) id: String,
     pub(crate) label: String,
-    /// A new tile's title, when it isn't the action's name (`{0}`: the value the plugin sends).
+    /// A new tile's title, when it isn't the action's name .
     pub(crate) title: Option<String>,
     pub(crate) kind: Kind,
     pub(crate) icon: Option<String>,
@@ -188,6 +188,7 @@ impl Action {
         d.icon = self.icon.clone();
         d.inputs = self.inputs.clone();
         d.unit = self.unit.clone();
+        (d.min, d.max, d.step) = (self.min, self.max, self.step);
         d.initial = self.initial.clone();
         d.platforms = self.platforms.clone();
         d.needs = self.needs.clone();
@@ -207,9 +208,8 @@ impl Action {
         self.icon = Some(icon.into());
         self
     }
-    /// The title a new tile of this action starts with, when it isn't the action's name. Put
-    /// `{0}` where the value the action sends ([`crate::Visual::value`]) goes, e.g. `"5 Hour {0}"`;
-    /// the user can change it. Without it a new tile is titled with the action's name.
+    /// The title a new tile of this action starts with, when it isn't the action's name. The
+    /// user can change it, and a title the plugin sends ([`crate::Visual::label`]) replaces it. Without it a new tile is titled with the action's name.
     pub fn title(mut self, title: &str) -> Self {
         self.title = Some(title.into());
         self
@@ -234,6 +234,14 @@ impl Action {
     }
     pub fn step(mut self, step: f64) -> Self {
         self.step = Some(step);
+        self
+    }
+    /// A dial's range: the numbers its `state` runs between. A hardware display shows the state as
+    /// a bar over this range (and as a number with [`Action::unit`]); without it a dial shows none.
+    /// A slider's dial twin takes the slider's range.
+    pub fn range(mut self, min: f64, max: f64) -> Self {
+        self.min = min;
+        self.max = max;
         self
     }
     pub fn unit(mut self, unit: &str) -> Self {

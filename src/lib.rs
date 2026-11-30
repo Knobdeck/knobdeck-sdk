@@ -37,7 +37,7 @@ pub use error::{Error, Result};
 pub use host::{app_state, device_attach, device_command, device_detach, open_overlay, send_keys, toast, toast_error};
 pub use log::log;
 pub use plugin::{Action, Kind, Plugin};
-pub use runtime::{host_process_id, inputs_match, Runtime, Visual, FEATURE_STATE_MATCH, PROTOCOL};
+pub use runtime::{fit, host_process_id, inputs_match, Runtime, Visual, FEATURE_STATE_MATCH, PROTOCOL};
 /// The wire protocol: every frame type, shared with the host.
 pub use knobdeck_protocol as protocol;
 pub use knobdeck_protocol::signals::{SignalDecl, SignalKind, SignalOption};

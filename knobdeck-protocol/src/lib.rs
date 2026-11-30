@@ -56,9 +56,6 @@ pub mod features {
     /// ([`crate::companion`]).
     pub const COMPANION_HUB: &str = "companion_hub";
 
-    /// A `state` frame may carry `value`: the host fills the tile title's `{0}` / `%0%` with it.
-    pub const STATE_VALUE: &str = "state_value";
-
     /// The host takes the plugin's [`signals`](crate::signals): `signal` / `signal_clear` frames,
     /// and sends `signal_demand`. Signals are pushed only; there is no read request.
     pub const SIGNALS: &str = "signals";
@@ -69,7 +66,7 @@ pub mod features {
     pub const DEVICE: &str = "device";
 
     /// Every feature defined by this version of the protocol.
-    pub const ALL: &[&str] = &[STATE_MATCH, EVENTS, NOTIFY, APP_STATE, OPEN_OVERLAY, COMPANION_HUB, STATE_VALUE, SIGNALS, DEVICE];
+    pub const ALL: &[&str] = &[STATE_MATCH, EVENTS, NOTIFY, APP_STATE, OPEN_OVERLAY, COMPANION_HUB, SIGNALS, DEVICE];
 }
 
 /// Host events a plugin can subscribe to (`ready.subscribe`, `subscribe`).
@@ -481,7 +478,7 @@ pub struct StateUpdate {
     /// The new state. A frame without it leaves state and error alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub state: Option<String>,
-    /// A temporary label shown instead of the configured one.
+    /// The tile's whole title, shown instead of the configured one. The host shows it as sent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
     /// A live icon shown instead of the configured one, in three cases: a value replaces what the
@@ -490,11 +487,6 @@ pub struct StateUpdate {
     #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "keep_null")]
     #[cfg_attr(feature = "schema", schemars(with = "Option<String>", extend("x-keepNull" = true)))]
     pub icon: Option<Option<String>>,
-    /// The value a tile's title shows where the user put `{0}` or `%0%` (an empty title, or one
-    /// that is only the placeholder, shows the value alone; a title without one shows as written).
-    /// Only for hosts with [`features::STATE_VALUE`]; the SDK sends it as `label` to older ones.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub value: Option<String>,
 }
 
 /// Reads a present field, `null` included, as `Some(..)`: with `#[serde(default)]`, absent stays `None`.

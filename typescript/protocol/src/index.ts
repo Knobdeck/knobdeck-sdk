@@ -29,7 +29,7 @@ export const CONTROL_COMMANDS = ["open_overlay", "close_overlay", "run_item", "l
 export type ControlCommand = (typeof CONTROL_COMMANDS)[number];
 
 /** Optional host behaviour, listed in `hello.features`. */
-export const FEATURES = ["state_match", "events", "notify", "app_state", "open_overlay", "companion_hub", "state_value", "signals", "device"] as const;
+export const FEATURES = ["state_match", "events", "notify", "app_state", "open_overlay", "companion_hub", "signals", "device"] as const;
 export type Feature = (typeof FEATURES)[number];
 
 /** Host events a plugin can subscribe to. */
@@ -443,7 +443,7 @@ export interface StateUpdate {
   match?: Record<string, unknown>;
   /** The new state. A frame without it leaves state and error alone. */
   state?: string;
-  /** A temporary label shown instead of the configured one. */
+  /** The tile's whole title, shown instead of the configured one. The host shows it as sent. */
   label?: string;
   /**
    * A live icon shown instead of the configured one, in three cases: a value replaces what the
@@ -451,12 +451,6 @@ export interface StateUpdate {
    * again, and leaving the field out keeps whatever is showing.
    */
   icon?: string | null;
-  /**
-   * The value a tile's title shows where the user put `{0}` or `%0%` (an empty title, or one
-   * that is only the placeholder, shows the value alone; a title without one shows as written).
-   * Only for hosts with `features::STATE_VALUE`; the SDK sends it as `label` to older ones.
-   */
-  value?: string;
 }
 
 /** `params` of `subscribe`. */

@@ -21,6 +21,9 @@ ureq = { version = "2", features = ["json"], optional = true }
 sha2 = { version = "0.10", optional = true }
 base64 = { version = "0.22", optional = true }
 getrandom = { version = "0.2", optional = true }
+# `render` feature: bitmaps for hardware devices (see src/render.rs).
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"], optional = true }
+ab_glyph = { version = "0.2", optional = true }
 
 # `secrets` feature: the OS credential store (see src/secrets.rs).
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -32,6 +35,8 @@ keyring = { version = "3", features = ["windows-native"], optional = true }
 keyring = { version = "3", features = ["async-secret-service", "async-io", "crypto-rust"], optional = true }
 
 [features]
+# `render`: draw a device's keys and display sections as bitmaps (`knobdeck_sdk::render`): tile -> pixels, JPEG/PNG encoding.
+render = ["dep:image", "dep:ab_glyph"]
 oauth = ["secrets", "dep:ureq", "dep:sha2", "dep:base64", "dep:getrandom"]
 secrets = ["dep:keyring"]
 # OS context read in the plugin's own process (`knobdeck_sdk::os`), from the knobdeck-os crate.

@@ -74,6 +74,9 @@ pub fn generate_manifest(p: &Plugin, stage: Stage) -> Value {
     if !p.signals.is_empty() {
         manifest.insert("signals".into(), serde_json::to_value(&p.signals).expect("signal declarations serialize"));
     }
+    if !p.layouts.is_empty() {
+        manifest.insert("device".into(), json!({ "profile_types": p.layouts }));
+    }
     // The OS context this binary can read (its SDK `os-*` features), for the plugins page.
     let uses = crate::context::uses();
     if !uses.is_empty() {
@@ -218,6 +221,27 @@ mod tests {
     fn full_ids_are_pinned() {
         assert_eq!(make_full_id("example-rust", "mute"), "example-rust-mute-b1c2189c");
         assert_eq!(make_full_id("win-tools", "always-on-top"), "win-tools-always-on-top-7ee2f192");
+    }
+
+    #[test]
+    fn a_device_plugin_declares_its_layouts_and_needs_no_actions() {
+        use knobdeck_protocol::device::{LayoutDecl, Region, RegionKind};
+        let layout = LayoutDecl {
+            screen: None,
+            strip: None,
+            id: "keys4x2-dials4".into(),
+            label: "4 x 2 keys, 4 dials".into(),
+            regions: vec![
+                Region { id: "keys".into(), kind: RegionKind::Keys, cols: 4, rows: 2, count: 0, display: None, kinds: vec!["button".into()] },
+                Region { id: "dials".into(), kind: RegionKind::Dials, cols: 0, rows: 0, count: 4, display: Some("strip".into()), kinds: vec!["dial_slot".into()] },
+            ],
+        };
+        let p = Plugin::new("usb-deck", "USB deck").device_layout(layout);
+        let m = generate_manifest(&p, Stage::Build);
+        assert_eq!(m["device"]["profile_types"][0]["id"], "keys4x2-dials4");
+        assert_eq!(m["device"]["profile_types"][0]["regions"][1]["display"], "strip");
+        assert_eq!(generate_actions(&p).unwrap()["actions"], json!([]));
+        assert!(generate_manifest(&Plugin::new("x", "X"), Stage::Build)["device"].is_null());
     }
 
     #[test]

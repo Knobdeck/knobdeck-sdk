@@ -63,8 +63,13 @@ pub mod features {
     /// and sends `signal_demand`. Signals are pushed only; there is no read request.
     pub const SIGNALS: &str = "signals";
 
+    /// The host takes hardware devices from the plugin: the `device_attach`, `device_detach` and
+    /// `device_command` host calls, and it sends `device_event` frames. Only a plugin whose
+    /// manifest has a `device` block uses it ([`crate::device`]).
+    pub const DEVICE: &str = "device";
+
     /// Every feature defined by this version of the protocol.
-    pub const ALL: &[&str] = &[STATE_MATCH, EVENTS, NOTIFY, APP_STATE, OPEN_OVERLAY, COMPANION_HUB, STATE_VALUE, SIGNALS];
+    pub const ALL: &[&str] = &[STATE_MATCH, EVENTS, NOTIFY, APP_STATE, OPEN_OVERLAY, COMPANION_HUB, STATE_VALUE, SIGNALS, DEVICE];
 }
 
 /// Host events a plugin can subscribe to (`ready.subscribe`, `subscribe`).
@@ -157,11 +162,26 @@ pub mod host_calls {
     /// [`Link`](crate::companion::Link). Needs `companion_hub`.
     pub const COMPANION_LINKS: &str = "companion_links";
 
-    pub const ALL: &[&str] = &[SEND_KEYS, NOTIFY, APP_STATE, OPEN_OVERLAY, COMPANION_REQUEST, COMPANION_LINKS];
+    /// `params`: [`DeviceAttach`](crate::device::DeviceAttach). A device is plugged in (or found at
+    /// start): it appears in the host's Devices. Answers `null`; fails for a layout the plugin's
+    /// manifest does not declare. Needs `device`.
+    pub const DEVICE_ATTACH: &str = "device_attach";
+
+    /// `params`: `{device_id}`. The device is gone (unplugged); the host keeps its settings. Answers
+    /// `null`. Needs `device`.
+    pub const DEVICE_DETACH: &str = "device_detach";
+
+    /// `params`: [`DeviceCommand`](crate::device::DeviceCommand). What the device's user did, or the
+    /// device asking for its deck: the same commands a phone sends (`deck_view_open`,
+    /// `deck_view_intent`). Answers what the host answers a phone. Needs `device`.
+    pub const DEVICE_COMMAND: &str = "device_command";
+
+    pub const ALL: &[&str] = &[SEND_KEYS, NOTIFY, APP_STATE, OPEN_OVERLAY, COMPANION_REQUEST, COMPANION_LINKS, DEVICE_ATTACH, DEVICE_DETACH, DEVICE_COMMAND];
 }
 
 pub mod companion;
 pub mod control;
+pub mod device;
 pub mod signals;
 
 /// TypeScript plugins: KnobDeck runs them all in one shared Node process (`typescript/runner`).
@@ -223,6 +243,9 @@ pub enum HostMsg {
         /// Signal ids from the plugin's manifest `signals`.
         signals: Vec<String>,
     },
+    /// Something for one of the plugin's devices: its deck view or the tiles that changed, with
+    /// the images they name. Needs `device`.
+    DeviceEvent(device::DeviceEvent),
     /// Stop now. The host kills the process if it is still alive two seconds later.
     Shutdown,
     /// A frame type this version doesn't know. Receivers ignore it. Never sent.

@@ -137,6 +137,20 @@
       ]
     },
     {
+      "description": "Something for one of the plugin's devices: its deck view or the tiles that changed, with\nthe images they name. Needs `device`.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "device_event"
+        }
+      },
+      "$ref": "#/$defs/DeviceEvent",
+      "required": [
+        "type"
+      ]
+    },
+    {
       "description": "Stop now. The host kills the process if it is still alive two seconds later.",
       "type": "object",
       "properties": {
@@ -285,6 +299,57 @@
       "required": [
         "id",
         "ok"
+      ]
+    },
+    "DeviceAsset": {
+      "description": "An image a device event names, once per image the device does not have yet.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "What the event's tiles call it.",
+          "type": "string"
+        },
+        "mime": {
+          "description": "`image/png` (an icon, or a frames atlas).",
+          "type": "string"
+        },
+        "data": {
+          "description": "The image file's bytes, base64.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "mime",
+        "data"
+      ]
+    },
+    "DeviceEvent": {
+      "description": "The body of the `device_event` frame.",
+      "type": "object",
+      "properties": {
+        "device_id": {
+          "type": "string"
+        },
+        "event": {
+          "description": "`deck-view`, `deck-tiles` or `theme`: the events a phone gets.",
+          "type": "string"
+        },
+        "payload": {
+          "description": "The event's payload, as a phone gets it.",
+          "default": null
+        },
+        "assets": {
+          "description": "The images the payload names that this device does not have yet.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DeviceAsset"
+          }
+        }
+      },
+      "required": [
+        "device_id",
+        "event"
       ]
     }
   }

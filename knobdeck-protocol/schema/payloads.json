@@ -56,6 +56,60 @@
       ],
       "description": "The answer to the `app_state` host call."
     },
+    "DeviceAttach": {
+      "type": "object",
+      "properties": {
+        "device_id": {
+          "type": "string",
+          "description": "Stable for one physical device across plugging and restarts (its serial number, normally):\nthe host keeps the device's profile settings under it."
+        },
+        "layout": {
+          "type": "string",
+          "description": "The `id` of one of the manifest's `device.profile_types` layouts; the host's profile type is\n`<plugin id>:<layout>`."
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What the user sees in Devices: the model's name, e.g. what the plugin calls the device."
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The device model, for logs and the Devices card."
+        }
+      },
+      "required": [
+        "device_id",
+        "layout"
+      ],
+      "description": "`params` of the `device_attach` host call."
+    },
+    "DeviceCommand": {
+      "type": "object",
+      "properties": {
+        "device_id": {
+          "type": "string",
+          "description": "A device attached before."
+        },
+        "cmd": {
+          "type": "string",
+          "description": "`deck_view_open` (the device wants its deck: it then gets `deck-view` / `deck-tiles` events)\nor `deck_view_intent`. Others are refused."
+        },
+        "params": {
+          "description": "The command's params, as a phone sends them (`{intent: \"press\", tile}`, ...).",
+          "default": null
+        }
+      },
+      "required": [
+        "device_id",
+        "cmd"
+      ],
+      "description": "`params` of the `device_command` host call."
+    },
     "Discovery": {
       "type": "object",
       "properties": {
@@ -145,6 +199,53 @@
         "kind"
       ],
       "description": "One item in `list_items`."
+    },
+    "LayoutDecl": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The layout's own id, naming what the device has (`keys4x2-dials4`); the host's type id is\n`<plugin id>:<id>`, so two plugins can offer the same layout and stay apart."
+        },
+        "label": {
+          "type": "string",
+          "description": "Shown in the editor and Devices."
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Region"
+          }
+        },
+        "screen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Size"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The device's whole display in px, when its keys and strip are one screen. A background for\nthe device is cut down to this size."
+        },
+        "strip": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Size"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The display strip alone in px (the area under the dials' display, not under the keys): the\nsize of a background made for the strip only."
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "regions"
+      ],
+      "description": "A profile layout a device plugin declares (manifest `device.profile_types[]`)."
     },
     "Link": {
       "type": "object",
@@ -366,6 +467,76 @@
       ],
       "description": "One overlay profile in `list_profiles`."
     },
+    "Region": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Lowercase `a-z 0-9 - _ .`, e.g. `keys`, `dials`."
+        },
+        "type": {
+          "$ref": "#/$defs/RegionKind"
+        },
+        "cols": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Keys: the grid.",
+          "default": 0
+        },
+        "rows": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0,
+          "maximum": 255,
+          "default": 0
+        },
+        "count": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Dials: how many.",
+          "default": 0
+        },
+        "display": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Dials: what shows their state (`strip`, `screen`, ...). Absent = no display."
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The item kinds a cell of this region can hold: `button`, `toggle`, `multi`, `hold`, `folder`,\n`link`, `slider`, `dynamic_wheel`, `dial`, `dial_slot`.",
+          "default": []
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "description": "One part of a device layout (manifest `device.profile_types[].regions[]`). A profile of the\nlayout's type is the usual 8-wide grid of 64 cells; the regions sit in it from the top down,\neach starting on the row after the one before (keys take their `rows`, a bank of dials one\nrow), from the left. The cells a region doesn't cover are unused."
+    },
+    "RegionKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "keys",
+          "description": "A grid of keys, `cols × rows`, row-major."
+        },
+        {
+          "type": "string",
+          "const": "dials",
+          "description": "A bank of `count` hardware dials; with a `display` each has a read-only screen the host fills."
+        }
+      ],
+      "description": "What a region of a device layout is."
+    },
     "RunItem": {
       "type": "object",
       "properties": {
@@ -478,6 +649,26 @@
         "value"
       ],
       "description": "One allowed value of an `enum` signal."
+    },
+    "Size": {
+      "type": "object",
+      "properties": {
+        "w": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "h": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "w",
+        "h"
+      ],
+      "description": "A size in px."
     },
     "Subscribe": {
       "type": "object",

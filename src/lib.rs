@@ -23,6 +23,8 @@ pub mod os;
 #[cfg(feature = "oauth")]
 pub mod oauth;
 mod plugin;
+#[cfg(feature = "render")]
+pub mod render;
 mod runtime;
 #[cfg(feature = "secrets")]
 pub mod secrets;
@@ -32,7 +34,7 @@ pub use codegen::{make_full_id, Stage};
 pub use context::Need;
 pub use ctx::{Ctx, Event, InitialCtx, OpenCtx, QueryCtx};
 pub use error::{Error, Result};
-pub use host::{app_state, open_overlay, send_keys, toast, toast_error};
+pub use host::{app_state, device_attach, device_command, device_detach, open_overlay, send_keys, toast, toast_error};
 pub use log::log;
 pub use plugin::{Action, Kind, Plugin};
 pub use runtime::{host_process_id, inputs_match, Runtime, Visual, FEATURE_STATE_MATCH, PROTOCOL};

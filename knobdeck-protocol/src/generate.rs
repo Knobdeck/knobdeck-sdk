@@ -54,6 +54,9 @@ pub fn payload_defs() -> BTreeMap<String, Value> {
     g.subschema_for::<Notify>();
     g.subschema_for::<AppState>();
     g.subschema_for::<OpenOverlay>();
+    g.subschema_for::<crate::device::DeviceAttach>();
+    g.subschema_for::<crate::device::DeviceCommand>();
+    g.subschema_for::<crate::device::LayoutDecl>();
     g.subschema_for::<crate::signals::SignalDecl>();
     g.subschema_for::<companion::Link>();
     g.subschema_for::<companion::LinkGone>();
@@ -158,7 +161,7 @@ fn ts_type(s: &Value, optional: bool) -> String {
         return c.to_string();
     }
     if let Some(any) = s["anyOf"].as_array().or(s["oneOf"].as_array()) {
-        let parts: Vec<String> = any.iter().map(|a| ts_type(a, optional)).filter(|t| !(optional && t == "null")).collect();
+        let parts: Vec<String> = any.iter().map(|a| ts_type(a, optional)).filter(|t| !t.is_empty() && !(optional && t == "null")).collect();
         return parts.join(" | ");
     }
     let types: Vec<&str> = match &s["type"] {

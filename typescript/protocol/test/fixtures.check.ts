@@ -4,7 +4,7 @@
 import type { HostMsg, PluginMsg, CompanionMsg, HubMsg, ClientMsg, ServerMsg } from "../src/index.ts";
 
 export const toPlugin: HostMsg[] = [
-  {"type":"hello","protocol":2,"plugin_id":"example-rust","data_dir":"/tmp/knobdeck/plugin-data/example-rust","host_version":"1.0.0","features":["state_match","events","notify","app_state","open_overlay","companion_hub","state_value","signals"],"host_pid":4242},
+  {"type":"hello","protocol":2,"plugin_id":"example-rust","data_dir":"/tmp/knobdeck/plugin-data/example-rust","host_version":"1.0.0","features":["state_match","events","notify","app_state","open_overlay","companion_hub","state_value","signals","device"],"host_pid":4242},
   {"type":"sync","instances":[{"instance_id":"i1","action_id":"example-rust-mute-0a1b2c3d","inputs":{}}]},
   {"type":"invoke","id":"r1","instance_id":"i1","action_id":"example-rust-mute-0a1b2c3d","trigger":"press","inputs":{}},
   {"type":"invoke","id":"r2","instance_id":"v1","action_id":"example-rust-volume-4e5f6a7b","trigger":"adjust","inputs":{"value":40}},
@@ -22,6 +22,7 @@ export const toPlugin: HostMsg[] = [
   {"type":"event","event":"companion_disconnected","payload":{"link":"photoshop-1"}},
   {"type":"result","id":"c5","ok":true,"value":{"id":"7","ok":true,"result":{"tool":"brush"}}},
   {"type":"signal_demand","signals":["files.extension"]},
+  {"type":"device_event","device_id":"AB12CD34","event":"deck-tiles","payload":{"rev":2,"base":1,"tiles":[]},"assets":[{"id":"i1","mime":"image/png","data":"iVBORw0KGgo="}]},
 ];
 
 export const toHost: PluginMsg[] = [
@@ -51,6 +52,9 @@ export const toHost: PluginMsg[] = [
   {"type":"result","id":"s1","ok":true,"value":["pdf","png"]},
   {"type":"signal","signal":"files.extension","value":["pdf","png"]},
   {"type":"signal_clear","signal":"files.extension"},
+  {"type":"host_call","id":"d1","method":"device_attach","params":{"device_id":"AB12CD34","layout":"keys4x2-dials4","label":"Deck","model":"Example 8-key deck"}},
+  {"type":"host_call","id":"d2","method":"device_command","params":{"device_id":"AB12CD34","cmd":"deck_view_open","params":{"cols":4,"rows":3}}},
+  {"type":"host_call","id":"d3","method":"device_detach","params":{"device_id":"AB12CD34"}},
 ];
 
 export const toHub: CompanionMsg[] = [
